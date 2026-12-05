@@ -35,7 +35,8 @@ export class AxiosHttpClient implements HttpClientInterface {
           url.includes('/auth/client/signin') ||
           url.includes('/auth/register') ||
           url.includes('/auth/signin') ||
-          url.includes('/auth/login');
+          url.includes('/auth/login') ||
+          url.includes('/auth/verify');
 
         if (
           error.response?.status !== 401 ||

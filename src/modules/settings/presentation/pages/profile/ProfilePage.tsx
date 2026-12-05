@@ -18,6 +18,7 @@ import {
 import { dateService } from '@/shared/infrastructure/services/EcuadorDateService';
 import { useProfileViewModel } from '../../hooks/useProfileViewModel';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import type { RolOrPermission } from '@/shared/utils/interfaces/RolOrPermission';
 
 /**
  * ProfileContent — presentation only.
@@ -79,6 +80,8 @@ const ProfileContent = () => {
     ? profile.company?.phones?.[0]?.numero
     : profile.person?.phones?.[0]?.numero;
 
+  console.log(profile.roles)
+
   return (
     <div className="profile-page__container">
 
@@ -98,10 +101,9 @@ const ProfileContent = () => {
                 </span>
               ) : (
                 profile.roles.map((role: any) => {
-                  const name = typeof role === 'string' ? role : role.name;
-                  const key  = typeof role === 'string' ? role : (role.id?.toString() ?? name);
+                  const name = role.name;
                   return (
-                    <span key={key} className="user-detail__tag user-detail__tag--role">
+                    <span key={name} className="user-detail__tag user-detail__tag--role">
                       {name}
                     </span>
                   );
@@ -191,9 +193,8 @@ const ProfileContent = () => {
           <div className="profile-page__info-group">
             <label>Estado</label>
             <div
-              className={`profile-page__info-value ${
-                profile.isActive ? 'profile-page__status-active' : 'profile-page__status-inactive'
-              }`}
+              className={`profile-page__info-value ${profile.isActive ? 'profile-page__status-active' : 'profile-page__status-inactive'
+                }`}
             >
               {profile.isActive ? 'Activo' : 'Inactivo'}
             </div>
@@ -213,9 +214,8 @@ const ProfileContent = () => {
             <label>Autenticación de dos factores</label>
             <div className="profile-page__info-value">
               <div
-                className={`profile-page__info-value ${
-                  profile.twoFactorEnabled ? 'profile-page__status-active' : 'profile-page__status-inactive'
-                }`}
+                className={`profile-page__info-value ${profile.twoFactorEnabled ? 'profile-page__status-active' : 'profile-page__status-inactive'
+                  }`}
               >
                 {profile.twoFactorEnabled ? 'Habilitada' : 'Deshabilitada'}
               </div>
@@ -247,9 +247,9 @@ const ProfileContent = () => {
                   Sin permisos adicionales asignados.
                 </span>
               ) : (
-                profile.permissions.map((perm: any) => {
+                profile.permissions.map((perm: RolOrPermission) => {
                   const name = typeof perm === 'string' ? perm : perm.name;
-                  const key  = typeof perm === 'string' ? perm : (perm.id?.toString() ?? name);
+                  const key = typeof perm === 'string' ? perm : (perm.id?.toString() ?? name);
                   return (
                     <span key={key} className="profile-page__permission-tag">
                       {name}

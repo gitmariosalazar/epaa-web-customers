@@ -1,3 +1,5 @@
+import type { RolOrPermission } from '@/shared/utils/interfaces/RolOrPermission';
+
 /** Minimal auth user — subset of the full profile returned on login */
 export interface AuthUser {
   userId: string;
@@ -5,8 +7,8 @@ export interface AuthUser {
   email: string;
   firstName?: string;
   lastName?: string;
-  roles: string[];
-  permissions: string[];
+  roles: RolOrPermission[];
+  permissions: RolOrPermission[];
   isActive: boolean;
   registeredAt: Date;
   lastLogin?: Date | null;

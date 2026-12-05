@@ -41,6 +41,15 @@ export interface SortConfig {
 // ── Constants ─────────────────────────────────────────────────────────────────
 const LIMIT_SIZE = 1000;
 
+function belongsToClient(
+  connectionClientId: string | null | undefined,
+  loggedClientId: string | null | undefined
+): boolean {
+  const normalizedOwner = (connectionClientId ?? '').trim();
+  const normalizedUser = (loggedClientId ?? '').trim();
+  return normalizedUser.length > 0 && normalizedOwner === normalizedUser;
+}
+
 // ── Generic helpers ───────────────────────────────────────────────────────────
 function applySortConfig<T>(data: T[], sortConfig: SortConfig | null): T[] {
   if (!sortConfig) return data;
@@ -254,16 +263,21 @@ export const useConnectionsViewModel = () => {
       setError(null);
       try {
         let chunk: ConnectionAndPropertyResponse[] = [];
+        let rawFetchedCount = 0;
         if (activeTab === 'all') {
           // En la pestaña "all" devolvemos solo las acometidas del usuario logueado
           if (!user?.cardId)
             throw new Error('No se pudo identificar al cliente logueado.');
-          chunk =
+          const rawChunk =
             await findConnectionAndPropertyByCadastralKeyOrCardIdUseCase.execute(
               user.cardId,
               LIMIT_SIZE,
               currentOffset
             );
+          rawFetchedCount = rawChunk.length;
+          // Filtramos estrictamente por propietario para no exponer acometidas ajenas
+          // que coincidan por numero_medidor o acometida_id en la búsqueda multi-campo.
+          chunk = rawChunk.filter((c) => belongsToClient(c.clientId, user.cardId));
         } else if (activeTab === 'sector') {
           const rawChunk =
             await findConnectionAndPropertyByCadastralKeyOrCardIdUseCase.execute(
@@ -271,18 +285,24 @@ export const useConnectionsViewModel = () => {
               LIMIT_SIZE,
               currentOffset
             );
+          rawFetchedCount = rawChunk.length;
           // Filtramos estrictamente para que solo reciba las suyas en ese sector
-          chunk = rawChunk.filter((c) => c.clientId === user?.cardId);
+          chunk = rawChunk.filter((c) => belongsToClient(c.clientId, user?.cardId));
         } else if (activeTab === 'client') {
           // Si busca un cliente, solo debe funcionar si busca su propio ID. Si es otro, devolvemos vacío (limpia).
           const searchId = clientIdInput.trim();
-          if (searchId === user?.cardId) {
-            chunk =
+          const loggedClientId = (user?.cardId ?? '').trim();
+          if (loggedClientId && searchId === loggedClientId) {
+            const rawChunk =
               await findConnectionAndPropertyByCadastralKeyOrCardIdUseCase.execute(
                 searchId,
                 LIMIT_SIZE,
                 currentOffset
               );
+            rawFetchedCount = rawChunk.length;
+            // Filtramos estrictamente por propietario para no exponer acometidas ajenas
+            // que coincidan por numero_medidor o acometida_id.
+            chunk = rawChunk.filter((c) => belongsToClient(c.clientId, loggedClientId));
           } else {
             chunk = []; // Limpia resultados si busca algo ajeno
           }
@@ -293,7 +313,7 @@ export const useConnectionsViewModel = () => {
               await findConnectionWithPropertyByCadastralKeyUseCase.execute(
                 key
               );
-            if (detail && detail.clientId === user?.cardId) {
+            if (detail && belongsToClient(detail.clientId, user?.cardId)) {
               const conn = {
                 ...detail,
                 connectionMeterNumberCurrent: detail.connectionMeterNumber,
@@ -306,6 +326,7 @@ export const useConnectionsViewModel = () => {
                 incidents: 0
               } as unknown as ConnectionAndPropertyResponse;
               chunk = [conn];
+              rawFetchedCount = 1;
             } else {
               chunk = []; // Limpia resultados
             }
@@ -325,7 +346,7 @@ export const useConnectionsViewModel = () => {
         setConnections((prev) =>
           append ? [...prev, ...enhancedResults] : enhancedResults
         );
-        setHasMore(enhancedResults.length >= LIMIT_SIZE);
+        setHasMore(rawFetchedCount >= LIMIT_SIZE);
         return enhancedResults;
       } catch (err: unknown) {
         const message =
@@ -345,7 +366,8 @@ export const useConnectionsViewModel = () => {
       getConnectionsUseCase,
       findConnectionsBySectorUseCase,
       findAllConnectionsByClientIdUseCase,
-      findConnectionWithPropertyByCadastralKeyUseCase
+      findConnectionWithPropertyByCadastralKeyUseCase,
+      findConnectionAndPropertyByCadastralKeyOrCardIdUseCase
     ]
   );
 

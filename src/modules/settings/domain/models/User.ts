@@ -1,3 +1,5 @@
+import type { RolOrPermission } from '@/shared/utils/interfaces/RolOrPermission';
+
 export interface PhoneResponse {
   telefonoId: number;
   numero: string;
@@ -50,6 +52,6 @@ export interface CustomerWithRolesAndPermissionsResponse {
   passwordHash?: string | null;
   company: CompanyResponse | null;
   person: ClientResponse | null;
-  roles: string[];
-  permissions: string[];
+  roles: RolOrPermission[];
+  permissions: RolOrPermission[];
 }

@@ -9,14 +9,14 @@
 import React from 'react';
 import { FileText, CheckCircle, Clock } from 'lucide-react';
 import { useAuth } from '@/shared/presentation/context/AuthContext';
-import { useTramites } from '@/modules/tramites/presentation/context/TramitesContext';
 import { useNavigate } from 'react-router-dom';
 import '@/shared/presentation/styles/dashboard.css';
 import './DashboardHome.css';
 import {
   Droplets, XCircle, ArrowRight, Activity, Building2, Users, Heart
 } from 'lucide-react';
-import { useDashboardKpi } from '@/modules/solicitudes/presentation/hooks/useDashboardKpi';
+import { useDashboardKpi } from '@/modules/procedures/solicitudes/presentation/hooks/useDashboardKpi';
+import { useTramites } from '@/modules/procedures/transactions/presentation/context/TramitesContext';
 
 
 

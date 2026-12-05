@@ -1,88 +1,230 @@
+import { Suspense, lazy } from 'react';
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  Outlet
+  Outlet,
 } from 'react-router-dom';
 import {
   AuthProvider,
-  useAuth
+  useAuth,
 } from '@/shared/presentation/context/AuthContext';
 import { ThemeProvider } from '@/shared/presentation/context/ThemeContext';
 import { LoginPage } from '@/modules/auth/presentation/pages/auth/LoginPage';
 import { RegisterPage } from '@/modules/auth/presentation/pages/auth/RegisterPage';
 import { DashboardLayout } from '@/shared/presentation/components/Layout/DashboardLayout';
-import { DashboardHome } from '@/modules/dashboard/presentation/pages/dashboard/DashboardHome';
-import { SolicitudNuevaPage } from '@/modules/solicitudes/presentation/pages/SolicitudNuevaPage';
-import { SolicitudesListPage } from '@/modules/solicitudes/presentation/pages/SolicitudesListPage';
-import { SolicitudesTrackingPage } from '@/modules/solicitudes/presentation/pages/SolicitudesTrackingPage';
-import { TramitesCatalogPage } from '@/modules/tramites/presentation/pages/TramitesCatalogPage';
-import { TramiteDetailPage } from '@/modules/tramites/presentation/pages/TramiteDetailPage';
-import { TramitesProvider } from '@/modules/tramites/presentation/context/TramitesContext';
-// ── Independent tramite module pages ──
-import { AcometidasPage } from '@/modules/acometidas-catalog/presentation/pages/AcometidasPage';
-import { CambioTitularPage } from '@/modules/cambio-titular/presentation/pages/CambioTitularPage';
-import { SuspensionPage } from '@/modules/suspension/presentation/pages/SuspensionPage';
-import { BeneficioTerceraEdadPage } from '@/modules/beneficio-tercera-edad/presentation/pages/BeneficioTerceraEdadPage';
-import { BeneficioDiscapacidadPage } from '@/modules/beneficio-discapacidad/presentation/pages/BeneficioDiscapacidadPage';
-import { SolicitudesProvider } from '@/modules/solicitudes/presentation/context/SolicitudesContext';
-import { SolicitudDetailPage } from '@/modules/solicitudes/presentation/pages/SolicitudDetailPage';
-import { ProfilePage } from '@/modules/settings/presentation/pages/profile/ProfilePage';
-import { NotificationsPage } from '@/modules/notifications/presentation/pages/NotificationsPage';
+import { CustomerOwnerProcessProvider } from '@/modules/procedures/owner-proces/presentation/context/CustomerOwnerProcessContext';
+import { CustomerSuspensionProcessProvider } from '@/modules/suspension/presentation/context/CustomerSuspensionProcessContext';
+import { CustomerBenefitProcessProvider } from '@/modules/benefit-process/presentation/context/CustomerBenefitProcessContext';
+import { SolicitudesProvider } from '@/modules/procedures/solicitudes/presentation/context/SolicitudesContext';
+import { ConnectionProvider } from './modules/connections/presentation/context/ConnectionContext';
+import { IncidentProvider } from './modules/incidents/presentation/context/IncidentContext';
+import { ReadingsProvider } from './modules/readings/presentation/context/ReadingsContext';
+import { PaymentsProvider } from './modules/accounting/presentation/context/payments/PaymentsContext';
+import { TramitesProvider } from './modules/procedures/transactions/presentation/context/TramitesContext';
+import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import { VersionChecker } from '@/shared/presentation/components/VersionChecker/VersionChecker';
+import { lazyNamed } from '@/shared/utils/lazyNamed';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+
+import { SeasonalProvider, SeasonalOverlay } from '@/shared/seasonal';
 import './index.css';
-import UnAuthorizedPage from '@/shared/presentation/components/unauthorized/UnAuthorizedPage';
-import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
-import SettingsPage from './shared/presentation/pages/settings/SettingsPage';
-import { useEffect, useMemo } from 'react';
-import { ConnectionProvider } from './modules/connections/presentation/context/ConnectionContext';
-import { ConnectionsPage } from './modules/connections/presentation/pages/ConnectionsPage';
-import { ConnectionsDashboardPage } from './modules/connections/presentation/pages/ConnectionsDashboardPage/ConnectionsDashboardPage';
-import { IncidentProvider } from './modules/incidents/presentation/context/IncidentContext';
-import { IncidentsPage } from './modules/incidents/presentation/pages/IncidentsPage';
-import { ReadingsProvider } from './modules/readings/presentation/context/ReadingsContext';
-import { CreateIncidentPage } from './modules/incidents/presentation/pages/CreateIncidentPage';
-import { PaymentsProvider } from './modules/accounting/presentation/context/payments/PaymentsContext';
+
+// ── Lazy-loaded Pages (Code Splitting by Domain Module — SRP & OCP) ───────────
+const UnAuthorizedPage = lazy(
+  () => import('@/shared/presentation/components/unauthorized/UnAuthorizedPage'),
+);
+const SettingsPage = lazy(
+  () => import('./shared/presentation/pages/settings/SettingsPage'),
+);
+
+// Dashboard
+const DashboardHome = lazyNamed(
+  () => import('@/modules/dashboard/presentation/pages/dashboard/DashboardHome'),
+  'DashboardHome',
+);
+
+// Profile & Notifications
+const ProfilePage = lazyNamed(
+  () => import('@/modules/settings/presentation/pages/profile/ProfilePage'),
+  'ProfilePage',
+);
+const NotificationsPage = lazyNamed(
+  () => import('@/modules/notifications/presentation/pages/NotificationsPage'),
+  'NotificationsPage',
+);
+
+// Connections & Incidents
+const ConnectionsPage = lazyNamed(
+  () => import('./modules/connections/presentation/pages/ConnectionsPage'),
+  'ConnectionsPage',
+);
+const ConnectionsDashboardPage = lazyNamed(
+  () =>
+    import('./modules/connections/presentation/pages/ConnectionsDashboardPage/ConnectionsDashboardPage'),
+  'ConnectionsDashboardPage',
+);
+const IncidentsPage = lazyNamed(
+  () => import('./modules/incidents/presentation/pages/IncidentsPage'),
+  'IncidentsPage',
+);
+const CreateIncidentPage = lazyNamed(
+  () => import('./modules/incidents/presentation/pages/CreateIncidentPage'),
+  'CreateIncidentPage',
+);
+
+// Tramites & Procedures Catalog
+const TramitesCatalogPage = lazyNamed(
+  () =>
+    import('./modules/procedures/transactions/presentation/pages/TramitesCatalogPage'),
+  'TramitesCatalogPage',
+);
+const TramiteDetailPage = lazyNamed(
+  () =>
+    import('./modules/procedures/transactions/presentation/pages/TramiteDetailPage'),
+  'TramiteDetailPage',
+);
+const AcometidasPage = lazyNamed(
+  () => import('@/modules/acometidas-catalog/presentation/pages/AcometidasPage'),
+  'AcometidasPage',
+);
+const BenefitsPage = lazyNamed(
+  () => import('@/modules/procedures/benefits/presentation/pages/BenefitsPage'),
+  'BenefitsPage',
+);
+
+// Owner Change Process (Trámite 3)
+const CambioTitularPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/owner-proces/presentation/pages/CambioTitularPage'),
+  'CambioTitularPage',
+);
+const CustomerOwnerRequestsListPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/owner-proces/presentation/pages/CustomerOwnerRequestsListPage'),
+  'CustomerOwnerRequestsListPage',
+);
+const CustomerOwnerNewRequestPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/owner-proces/presentation/pages/CustomerOwnerNewRequestPage'),
+  'CustomerOwnerNewRequestPage',
+);
+const CustomerOwnerRequestDetailPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/owner-proces/presentation/pages/CustomerOwnerRequestDetailPage'),
+  'CustomerOwnerRequestDetailPage',
+);
+const CustomerOwnerHistoryPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/owner-proces/presentation/pages/CustomerOwnerHistoryPage'),
+  'CustomerOwnerHistoryPage',
+);
+
+// Suspension Process (Trámite 7)
+const SuspensionPage = lazyNamed(
+  () => import('@/modules/suspension/presentation/pages/SuspensionPage'),
+  'SuspensionPage',
+);
+const CustomerSuspensionRequestsListPage = lazyNamed(
+  () =>
+    import('@/modules/suspension/presentation/pages/CustomerSuspensionRequestsListPage'),
+  'CustomerSuspensionRequestsListPage',
+);
+const CustomerSuspensionNewRequestPage = lazyNamed(
+  () =>
+    import('@/modules/suspension/presentation/pages/CustomerSuspensionNewRequestPage'),
+  'CustomerSuspensionNewRequestPage',
+);
+const CustomerSuspensionRequestDetailPage = lazyNamed(
+  () =>
+    import('@/modules/suspension/presentation/pages/CustomerSuspensionRequestDetailPage'),
+  'CustomerSuspensionRequestDetailPage',
+);
+const CustomerSuspensionHistoryPage = lazyNamed(
+  () =>
+    import('@/modules/suspension/presentation/pages/CustomerSuspensionHistoryPage'),
+  'CustomerSuspensionHistoryPage',
+);
+
+// Benefit Process (Trámites 5 y 6)
+const CustomerBenefitRequestsListPage = lazyNamed(
+  () =>
+    import('@/modules/benefit-process/presentation/pages/CustomerBenefitRequestsListPage'),
+  'CustomerBenefitRequestsListPage',
+);
+const CustomerBenefitNewRequestPage = lazyNamed(
+  () =>
+    import('@/modules/benefit-process/presentation/pages/CustomerBenefitNewRequestPage'),
+  'CustomerBenefitNewRequestPage',
+);
+const CustomerBenefitRequestDetailPage = lazyNamed(
+  () =>
+    import('@/modules/benefit-process/presentation/pages/CustomerBenefitRequestDetailPage'),
+  'CustomerBenefitRequestDetailPage',
+);
+const CustomerBenefitHistoryPage = lazyNamed(
+  () =>
+    import('@/modules/benefit-process/presentation/pages/CustomerBenefitHistoryPage'),
+  'CustomerBenefitHistoryPage',
+);
+
+// Solicitudes Module
+const SolicitudesListPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/solicitudes/presentation/pages/SolicitudesListPage'),
+  'SolicitudesListPage',
+);
+const SolicitudesTrackingPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/solicitudes/presentation/pages/SolicitudesTrackingPage'),
+  'SolicitudesTrackingPage',
+);
+const SolicitudDetailPage = lazyNamed(
+  () =>
+    import('@/modules/procedures/solicitudes/presentation/pages/SolicitudDetailPage'),
+  'SolicitudDetailPage',
+);
+const SolicitudNuevaPage = lazyNamed(
+  () =>
+    import('./modules/procedures/solicitudes/presentation/pages/SolicitudNuevaPage'),
+  'SolicitudNuevaPage',
+);
+
+const PageSuspenseFallback = () => (
+  <div
+    style={{
+      display: 'flex',
+      flex: 1,
+      minHeight: 0,
+      width: '100%',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    <CircularProgress />
+  </div>
+);
 
 /**
  * ProtectedRoute — SRP: only checks authentication status.
  */
 const ProtectedRoute = () => {
-  const { token, user, isLoading, isVerifying, logout } = useAuth();
+  const { token, isLoading, isVerifying } = useAuth();
 
-  console.log('user', user);
-
-  // Validación robusta: verificar si el usuario tiene rol de externo/cliente
-  const isExternal = useMemo(() => {
-    if (!user) return false;
-
-    // Imprimimos el usuario para depuración, como pediste
-    console.log('[ProtectedRoute] Usuario actual con token:', user);
-
-    const rawRoles = Array.isArray(user.roles) ? user.roles : [user.roles];
-    return rawRoles.filter(Boolean).some((r: any) => {
-      const roleName = typeof r === 'object' && r.name ? r.name : String(r);
-      const upper = roleName.toUpperCase();
-      return (
-        upper !== 'ABONADO PORTAL WEB'
-      );
-    });
-  }, [user]);
-
-  // Ejecutamos logout inmediatamente si es externo (Clean Architecture: Controller level side effect)
-  useEffect(() => {
-    if (isExternal) {
-      console.warn("Acceso denegado: Usuario externo intentando acceder a la intranet.");
-      logout();
-    }
-  }, [isExternal, logout]);
-
-  // Si estamos validando, o si descubrimos que es externo (y el logout está en curso), mostramos loader
-  if (isLoading || isVerifying || isExternal) {
+  if (isLoading || isVerifying) {
     return (
-      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          display: 'flex',
+          flex: 1,
+          minHeight: 0,
+          width: '100%',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <CircularProgress />
       </div>
     );
@@ -95,192 +237,357 @@ const ProtectedRoute = () => {
   return <Outlet />;
 };
 
-/**
- * RoleGuard - SOLID (Single Responsibility & Open/Closed)
- * Protege rutas basadas en el rol del usuario sin acoplar la lógica al componente de la página.
-*/
-/*
-const RoleGuard = ({ allowedRoles }: { allowedRoles: string[] }) => {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading)
-    return (
-      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center' }}>
-        <CircularProgress />
-      </div>
-    );
-
-  // Aseguramos que sea un array de strings o de objetos y extraemos el nombre del rol normalizado
-  const rawRoles = Array.isArray(user?.roles) ? user?.roles : [user?.roles];
-  const userRoles = rawRoles.filter(Boolean).flatMap((r: any) => {
-    const name = typeof r === 'object' && r.name ? r.name : String(r);
-    const upper = name.toUpperCase();
-    console.log(userRoles)
-    // Mapeamos 'ADMINISTRADOR' a 'ADMIN' para compatibilidad con allowedRoles={['ADMIN']}
-    if (upper === 'SUPER ADMINISTRADOR') {
-      return ['SUPER ADMINISTRADOR', 'ADMINISTRADOR'];
-    }
-    return [upper];
-  });
-
-  const hasAccess = allowedRoles.some((role) =>
-    userRoles.includes(role.toUpperCase())
-  );
-
-  console.log('hasAccess', hasAccess);
-
-  if (!hasAccess) {
-    return <Navigate to="/unauthorized" replace />;
-  }
-
-  return <Outlet />;
-};
-
-console.log(RoleGuard)
-*/
-
-
 function App() {
-
   return (
     <AuthProvider>
       <ThemeProvider>
-        <ToastContainer
-          position="top-right"
-          autoClose={4500}
-          hideProgressBar={false}
-          newestOnTop
-          closeOnClick
-          pauseOnHover
-          theme="colored"
-        />
-        <BrowserRouter>
-          <Routes>
-            {/* ── Public Routes ── */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/unauthorized" element={<UnAuthorizedPage />} />
+        <SeasonalProvider>
+          <SeasonalOverlay />
+          <ToastContainer
+            position="top-right"
+            autoClose={4500}
+            hideProgressBar={false}
+            newestOnTop
+            closeOnClick
+            pauseOnHover
+            theme="colored"
+          />
+          <VersionChecker />
+          <BrowserRouter>
+            <Suspense fallback={<PageSuspenseFallback />}>
+              <Routes>
+                {/* ── Public Routes ── */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/unauthorized" element={<UnAuthorizedPage />} />
 
-            {/* ── Protected Routes ── */}
-            <Route element={<ProtectedRoute />}>
-              {/* TramitesProvider wraps all protected routes — DIP at router boundary */}
-              <Route
-                element={
-                  <TramitesProvider>
-                    <SolicitudesProvider>
-                      <DashboardLayout />
-                    </SolicitudesProvider>
-                  </TramitesProvider>
-                }
-              >
-                {/* Dashboard */}
-                <Route path="/" element={<DashboardHome />} />
+                {/* ── Protected Routes ── */}
+                <Route element={<ProtectedRoute />}>
+                  {/* TramitesProvider wraps all protected routes — DIP at router boundary */}
+                  <Route
+                    element={
+                      <TramitesProvider>
+                        <SolicitudesProvider>
+                          <DashboardLayout />
+                        </SolicitudesProvider>
+                      </TramitesProvider>
+                    }
+                  >
+                    {/* Dashboard */}
+                    <Route path="/" element={<DashboardHome />} />
 
-                {/* ── Trámites — Catálogo general ── */}
-                <Route path="/procedures" element={<Outlet />}>
-                  <Route index element={<TramitesCatalogPage />} />
-                  <Route path=":id" element={<TramiteDetailPage />} />
+                    {/* ── Trámites — Catálogo general ── */}
+                    <Route path="/procedures" element={<Outlet />}>
+                      <Route index element={<TramitesCatalogPage />} />
+                      <Route path=":id" element={<TramiteDetailPage />} />
+                    </Route>
+
+                    {/* ── Módulos independientes por trámite ── */}
+                    <Route
+                      path="/procedures/acometidas"
+                      element={<AcometidasPage />}
+                    />
+                    <Route
+                      path="/procedures/cambio-titular"
+                      element={<CambioTitularPage />}
+                    />
+                    <Route
+                      path="/procedures/suspension"
+                      element={<SuspensionPage />}
+                    />
+                    <Route
+                      path="/procedures/benefits"
+                      element={<BenefitsPage />}
+                    />
+                    <Route
+                      path="/procedures/tercera-edad"
+                      element={
+                        <BenefitsPage initialBenefitId="beneficio-tercera-edad" />
+                      }
+                    />
+                    <Route
+                      path="/procedures/discapacidad"
+                      element={
+                        <BenefitsPage initialBenefitId="beneficio-discapacidad" />
+                      }
+                    />
+
+                    {/* ── Cambio de Propietario / Titularidad (Trámite 3) ── */}
+                    <Route
+                      path="/owner-process/*"
+                      element={
+                        <CustomerOwnerProcessProvider>
+                          <Routes>
+                            <Route
+                              index
+                              element={
+                                <Navigate to="/owner-process/list" replace />
+                              }
+                            />
+                            <Route
+                              path="list"
+                              element={<CustomerOwnerRequestsListPage />}
+                            />
+                            <Route
+                              path="pending"
+                              element={
+                                <CustomerOwnerRequestsListPage initialStatus="DOCS_SUBMITTED" />
+                              }
+                            />
+                            <Route
+                              path="rejected"
+                              element={
+                                <CustomerOwnerRequestsListPage initialStatus="DOCS_REJECTED" />
+                              }
+                            />
+                            <Route
+                              path="new"
+                              element={<CustomerOwnerNewRequestPage />}
+                            />
+                            <Route
+                              path="requests/:requestId"
+                              element={<CustomerOwnerRequestDetailPage />}
+                            />
+                            <Route
+                              path="history"
+                              element={<CustomerOwnerHistoryPage />}
+                            />
+                          </Routes>
+                        </CustomerOwnerProcessProvider>
+                      }
+                    />
+
+                    {/* ── Suspensión de Servicio Temporal y Definitiva (Trámite 7) ── */}
+                    <Route
+                      path="/suspension-process/*"
+                      element={
+                        <CustomerSuspensionProcessProvider>
+                          <Routes>
+                            <Route
+                              index
+                              element={
+                                <Navigate to="/suspension-process/list" replace />
+                              }
+                            />
+                            <Route
+                              path="list"
+                              element={<CustomerSuspensionRequestsListPage />}
+                            />
+                            <Route
+                              path="new"
+                              element={<CustomerSuspensionNewRequestPage />}
+                            />
+                            <Route
+                              path="requests/:requestId"
+                              element={<CustomerSuspensionRequestDetailPage />}
+                            />
+                            <Route
+                              path="history"
+                              element={<CustomerSuspensionHistoryPage />}
+                            />
+                          </Routes>
+                        </CustomerSuspensionProcessProvider>
+                      }
+                    />
+
+                    {/* ── Beneficios Sociales: Tercera Edad (5) y Discapacidad (6) ── */}
+                    <Route
+                      path="/benefit-process/*"
+                      element={
+                        <CustomerBenefitProcessProvider>
+                          <Routes>
+                            <Route
+                              index
+                              element={
+                                <Navigate to="/benefit-process/list" replace />
+                              }
+                            />
+                            <Route
+                              path="list"
+                              element={<CustomerBenefitRequestsListPage />}
+                            />
+                            <Route
+                              path="new"
+                              element={<CustomerBenefitNewRequestPage />}
+                            />
+                            <Route
+                              path="requests/:requestId"
+                              element={<CustomerBenefitRequestDetailPage />}
+                            />
+                            <Route
+                              path="history"
+                              element={<CustomerBenefitHistoryPage />}
+                            />
+                          </Routes>
+                        </CustomerBenefitProcessProvider>
+                      }
+                    />
+
+                    {/* ── Solicitudes ── */}
+                    <Route
+                      path="/requests/new"
+                      element={<SolicitudNuevaPage />}
+                    />
+                    <Route
+                      path="/requests/new/:procedureId"
+                      element={<SolicitudNuevaPage />}
+                    />
+
+                    {/* Fallbacks/Aliases for /solicitudes/ paths */}
+                    <Route
+                      path="/solicitudes/nueva"
+                      element={<Navigate to="/requests/new" replace />}
+                    />
+                    <Route
+                      path="/solicitudes/nueva/:procedureId"
+                      element={
+                        <Navigate to="/requests/new/:procedureId" replace />
+                      }
+                    />
+                    <Route
+                      path="/solicitudes/lista"
+                      element={<Navigate to="/requests/list" replace />}
+                    />
+                    <Route
+                      path="/solicitudes/en-proceso"
+                      element={<Navigate to="/requests/pending" replace />}
+                    />
+                    <Route
+                      path="/solicitudes/aprobadas"
+                      element={<Navigate to="/requests/approved" replace />}
+                    />
+                    <Route
+                      path="/solicitudes/rechazadas"
+                      element={<Navigate to="/requests/rejected" replace />}
+                    />
+
+                    {/* Solicitud Detail */}
+                    <Route
+                      path="/solicitudes/:id"
+                      element={<SolicitudDetailPage />}
+                    />
+                    <Route
+                      path="/requests/:id"
+                      element={<SolicitudDetailPage />}
+                    />
+                    <Route
+                      path="/requests/:categoria/:id"
+                      element={<SolicitudDetailPage />}
+                    />
+
+                    {/* Fallbacks for backwards compatibility */}
+                    <Route
+                      path="/requests/tracking"
+                      element={<SolicitudesTrackingPage />}
+                    />
+                    <Route
+                      path="/requests/list"
+                      element={<SolicitudesListPage />}
+                    />
+                    <Route
+                      path="/requests/pending"
+                      element={<SolicitudesListPage filter="en_proceso" />}
+                    />
+                    <Route
+                      path="/requests/approved"
+                      element={<SolicitudesListPage filter="aprobada" />}
+                    />
+                    <Route
+                      path="/requests/rejected"
+                      element={<SolicitudesListPage filter="rechazada" />}
+                    />
+
+                    {/* ── Dynamic Category Routes ── */}
+                    <Route
+                      path="/requests/:categoria/new"
+                      element={<SolicitudNuevaPage />}
+                    />
+                    <Route
+                      path="/requests/:categoria/tracking"
+                      element={<SolicitudesTrackingPage />}
+                    />
+                    <Route
+                      path="/requests/:categoria/list"
+                      element={<SolicitudesListPage />}
+                    />
+                    <Route
+                      path="/requests/:categoria/pending"
+                      element={<SolicitudesListPage filter="en_proceso" />}
+                    />
+                    <Route
+                      path="/requests/:categoria/approved"
+                      element={<SolicitudesListPage filter="aprobada" />}
+                    />
+                    <Route
+                      path="/requests/:categoria/rejected"
+                      element={<SolicitudesListPage filter="rechazada" />}
+                    />
+
+                    {/* ── Perfil & Configuración ── */}
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+
+                    {/* ── Notificaciones ── */}
+                    <Route
+                      path="/notifications"
+                      element={<NotificationsPage />}
+                    />
+
+                    {/* ── Connections ── */}
+                    <Route
+                      path="/connections/*"
+                      element={
+                        <ConnectionProvider>
+                          <PaymentsProvider>
+                            <Routes>
+                              <Route
+                                index
+                                element={<Navigate to="list" replace />}
+                              />
+                              <Route path="list" element={<ConnectionsPage />} />
+                              <Route path="map" element={<ConnectionsPage />} />
+                              <Route
+                                path="dashboard"
+                                element={<ConnectionsDashboardPage />}
+                              />
+                            </Routes>
+                          </PaymentsProvider>
+                        </ConnectionProvider>
+                      }
+                    />
+                    <Route
+                      path="/incidents/*"
+                      element={
+                        <IncidentProvider>
+                          <Routes>
+                            <Route index element={<IncidentsPage />} />
+                            <Route path="list" element={<IncidentsPage />} />
+                            <Route path="map" element={<IncidentsPage />} />
+                            <Route
+                              path="create"
+                              element={
+                                <ReadingsProvider>
+                                  <CreateIncidentPage />
+                                </ReadingsProvider>
+                              }
+                            />
+                          </Routes>
+                        </IncidentProvider>
+                      }
+                    />
+
+                    {/* Fallback */}
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Route>
                 </Route>
 
-                {/* ── Módulos independientes por trámite ── */}
-                <Route path="/procedures/acometidas" element={<AcometidasPage />} />
-                <Route path="/procedures/cambio-titular" element={<CambioTitularPage />} />
-                <Route path="/procedures/suspension" element={<SuspensionPage />} />
-                <Route path="/procedures/tercera-edad" element={<BeneficioTerceraEdadPage />} />
-                <Route path="/procedures/discapacidad" element={<BeneficioDiscapacidadPage />} />
+                {/* Root redirect */}
+                <Route path="/" element={<Navigate to="/login" replace />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
 
-                {/* ── Solicitudes ── */}
-                <Route path="/requests/new" element={<SolicitudNuevaPage />} />
-                <Route path="/requests/new/:procedureId" element={<SolicitudNuevaPage />} />
-
-                {/* Fallbacks/Aliases for /solicitudes/ paths */}
-                <Route path="/solicitudes/nueva" element={<Navigate to="/requests/new" replace />} />
-                <Route path="/solicitudes/nueva/:procedureId" element={<Navigate to="/requests/new/:procedureId" replace />} />
-                <Route path="/solicitudes/lista" element={<Navigate to="/requests/list" replace />} />
-                <Route path="/solicitudes/en-proceso" element={<Navigate to="/requests/pending" replace />} />
-                <Route path="/solicitudes/aprobadas" element={<Navigate to="/requests/approved" replace />} />
-                <Route path="/solicitudes/rechazadas" element={<Navigate to="/requests/rejected" replace />} />
-
-                {/* Solicitud Detail */}
-                <Route path="/solicitudes/:id" element={<SolicitudDetailPage />} />
-                <Route path="/requests/:id" element={<SolicitudDetailPage />} />
-                <Route path="/requests/:categoria/:id" element={<SolicitudDetailPage />} />
-
-                {/* Fallbacks for backwards compatibility */}
-                <Route path="/requests/tracking" element={<SolicitudesTrackingPage />} />
-                <Route path="/requests/list" element={<SolicitudesListPage />} />
-                <Route path="/requests/pending" element={<SolicitudesListPage filter="en_proceso" />} />
-                <Route path="/requests/approved" element={<SolicitudesListPage filter="aprobada" />} />
-                <Route path="/requests/rejected" element={<SolicitudesListPage filter="rechazada" />} />
-
-                {/* ── Dynamic Category Routes ── */}
-                <Route path="/requests/:categoria/new" element={<SolicitudNuevaPage />} />
-                <Route path="/requests/:categoria/tracking" element={<SolicitudesTrackingPage />} />
-                <Route path="/requests/:categoria/list" element={<SolicitudesListPage />} />
-                <Route path="/requests/:categoria/pending" element={<SolicitudesListPage filter="en_proceso" />} />
-                <Route path="/requests/:categoria/approved" element={<SolicitudesListPage filter="aprobada" />} />
-                <Route path="/requests/:categoria/rejected" element={<SolicitudesListPage filter="rechazada" />} />
-
-                {/* ── Perfil & Configuración ── */}
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-
-                {/* ── Notificaciones ── */}
-                <Route path="/notifications" element={<NotificationsPage />} />
-
-                {/* ── Connections ── */}
-                <Route
-                  path="/connections/*"
-                  element={
-                    <ConnectionProvider>
-                      <PaymentsProvider>
-                        <Routes>
-                          <Route index element={<Navigate to="list" replace />} />
-                          <Route path="list" element={<ConnectionsPage />} />
-                          <Route path="map" element={<ConnectionsPage />} />
-                          <Route
-                            path="dashboard"
-                            element={<ConnectionsDashboardPage />}
-                          />
-                        </Routes>
-                      </PaymentsProvider>
-                    </ConnectionProvider>
-                  }
-                />
-                <Route
-                  path="/incidents/*"
-                  element={
-                    <IncidentProvider>
-                      <Routes>
-                        {/* Ruta raíz → lista */}
-                        <Route index element={<IncidentsPage />} />
-                        {/* Tab: Lista e Incidentes (comparten IncidentsPage, el tab se sincroniza por pathname) */}
-                        <Route path="list" element={<IncidentsPage />} />
-                        <Route path="map" element={<IncidentsPage />} />
-                        {/* Crear incidente (flujo separado) */}
-                        <Route
-                          path="create"
-                          element={
-                            <ReadingsProvider>
-                              <CreateIncidentPage />
-                            </ReadingsProvider>
-                          }
-                        />
-                      </Routes>
-                    </IncidentProvider>
-                  }
-                />
-                <Route />
-
-                {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Route>
-
-            {/* Root redirect */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </BrowserRouter>
+        </SeasonalProvider>
       </ThemeProvider>
     </AuthProvider>
   );

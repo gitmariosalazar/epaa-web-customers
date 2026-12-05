@@ -26,7 +26,7 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
   const [incidentTypeId, setIncidentTypeId] = useState('');
   const [reportDescription, setReportDescription] = useState('');
   const [referenceAddress, setReferenceAddress] = useState('');
-  const [reportOrigin, setReportOrigin] = useState<'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'>('ATENCION_AL_CLIENTE');
+  const [reportOrigin, setReportOrigin] = useState<'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'>('WEB_USUARIO');
   const [priority, setPriority] = useState<'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA'>('MEDIA');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
@@ -201,10 +201,11 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
                 value={reportOrigin}
                 onChange={(e) => setReportOrigin(e.target.value as any)}
               >
-                <option value="LECTURISTA">Lecturista</option>
-                <option value="ATENCION_AL_CLIENTE">Atención al Cliente</option>
-                <option value="INSPECTOR">Inspector</option>
                 <option value="WEB_USUARIO">Web de Usuario</option>
+                {/* Para futuro */}
+                {/* <option value="LECTURISTA">Lecturista</option>
+                <option value="ATENCION_AL_CLIENTE">Atención al Cliente</option>
+                <option value="INSPECTOR">Inspector</option> */}
               </Select>
             </div>
           </div>

@@ -34,7 +34,7 @@ import {
 import type { ConnectionDashboardResponse } from '../../../domain/models/view-dashboard.response';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
 import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
-import { FaRegIdCard } from 'react-icons/fa';
+import { FaRedo, FaRegIdCard } from 'react-icons/fa';
 import { StatsGrid, StatCard, type StatCardItem } from '@/shared/presentation/components/Stats/StatsGrid';
 import { Divider } from '@/shared/presentation/components/divider/Divider';
 import { DashBoardProgressProcess, type DataProgressProcess } from '@/shared/presentation/components/ProgressBar/DashBoardProgressProcess';
@@ -42,6 +42,9 @@ import { MdCable, MdMicExternalOff } from 'react-icons/md';
 import { truncateText } from '@/shared/utils/text/truncate-text';
 import { Carousel } from '@/shared/presentation/components/Carousel';
 import { ConnectionDetailDashboard } from '../../components/Dashboard/ConnectionDetailDashboard';
+import { EmptyState } from '@/shared/presentation/components/common/EmptyState';
+import { Button } from '@/shared/presentation/components/Button/Button';
+import { TbError404 } from 'react-icons/tb';
 
 const MapController: React.FC<{
   theme: string;
@@ -160,9 +163,20 @@ export const ConnectionsDashboardPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className={styles.errorWrapper}>
-        <p>No se pudo cargar el dashboard: {error}</p>
-      </div>
+      <EmptyState
+        icon={<TbError404 size={50} />}
+        message="No se encontraron acometidas"
+        variant='warning'
+        description={error}
+        actionButton={
+          <Button
+            onClick={() => fetchStats()}
+            leftIcon={<FaRedo />}
+          >
+            Reintentar
+          </Button>
+        }
+      />
     );
   }
 
@@ -418,8 +432,8 @@ export const ConnectionsDashboardPage: React.FC = () => {
                 gap={16}
                 fullWidth={true}
                 closeRequestCount={closeCarouselCount}
-                onModalOpen={() => {}}
-                onModalClose={() => {}}
+                onModalOpen={() => { }}
+                onModalClose={() => { }}
               >
                 {dataConnectionStats.map((card, idx) => (
                   <StatCard key={idx} card={card}

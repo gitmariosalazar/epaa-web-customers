@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { TramiteRequisitosList } from '@/shared/presentation/components/TramiteRequisitosList';
 import type { AcometidaVariante } from '../../domain/models/Acometida';
-import { SupportContactCard } from '@/modules/tramites/presentation/components/SupportContactCard';
+import { SupportContactCard } from '@/modules/procedures/transactions/presentation/components/SupportContactCard';
 import { Droplets, Building2, Clock, DollarSign, ArrowRight, FileText, AlertCircle } from 'lucide-react';
 import { useAcometidasViewModel } from '../hooks/useAcometidasViewModel';
 import '@/shared/presentation/components/TramiteRequisitosList/TramiteProcedurePage.css';

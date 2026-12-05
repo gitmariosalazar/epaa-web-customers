@@ -75,7 +75,8 @@ export class FetchHttpClient implements HttpClientInterface {
             url.includes('/auth/client/signin') ||
             url.includes('/auth/register') ||
             url.includes('/auth/signin') ||
-            url.includes('/auth/login');
+            url.includes('/auth/login') ||
+            url.includes('/auth/verify');
 
           if (!isAuthRequest) {
             await this.unauthorizedHandler(new Error('Unauthorized'));

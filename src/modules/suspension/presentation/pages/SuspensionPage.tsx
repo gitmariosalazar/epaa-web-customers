@@ -3,13 +3,24 @@
  * SCROLL: solo requisitos. STICKY: title+hero (izq) y resumen+soporte (der).
  */
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
+import { Button } from '@/shared/presentation/components/Button/Button';
 import { TramiteRequisitosList } from '@/shared/presentation/components/TramiteRequisitosList';
 import { GetSuspensionRequisitosUseCase } from '../../application/usecases/GetSuspensionRequisitosUseCase';
 import { SuspensionRepositoryImpl } from '../../infrastructure/repositories/SuspensionRepositoryImpl';
 import type { Suspension } from '../../domain/models/Suspension';
-import { XCircle, Clock, DollarSign, FileText, AlertCircle } from 'lucide-react';
-import { SupportContactCard } from '@/modules/tramites/presentation/components/SupportContactCard';
+import {
+  XCircle,
+  Clock,
+  DollarSign,
+  FileText,
+  AlertCircle,
+  FilePlus2,
+  List,
+  History,
+} from 'lucide-react';
+import { SupportContactCard } from '@/modules/procedures/transactions/presentation/components/SupportContactCard';
 import '@/shared/presentation/components/TramiteRequisitosList/TramiteProcedurePage.css';
 
 const repo    = new SuspensionRepositoryImpl();
@@ -17,6 +28,7 @@ const useCase = new GetSuspensionRequisitosUseCase(repo);
 const COLOR   = '#ef4444';
 
 export const SuspensionPage: React.FC = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<Suspension | null>(null);
   useEffect(() => { useCase.execute().then(setData); }, []);
 
@@ -81,9 +93,39 @@ export const SuspensionPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.875rem', textAlign: 'center', fontStyle: 'italic' }}>
-                  Trámite presencial en Ventanillas EPAA-AA
-                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem',
+                    marginTop: '0.9rem',
+                  }}
+                >
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => navigate('/suspension-process/new')}
+                    leftIcon={<FilePlus2 size={14} />}
+                  >
+                    Solicitar Suspensión en Línea
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate('/suspension-process/list')}
+                    leftIcon={<List size={14} />}
+                  >
+                    Mis Solicitudes de Suspensión
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate('/suspension-process/history')}
+                    leftIcon={<History size={14} />}
+                  >
+                    Mi Historial de Suspensiones
+                  </Button>
+                </div>
               </div>
             </div>
             <div className="tp-support-compact"><SupportContactCard /></div>

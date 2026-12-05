@@ -214,7 +214,7 @@ export const CreateIncidentPage: React.FC = () => {
   const [incidentTypeId, setIncidentTypeId] = useState('');
   const [reportDescription, setReportDescription] = useState('');
   const [referenceAddress, setReferenceAddress] = useState('');
-  const [reportOrigin, setReportOrigin] = useState<'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'>('ATENCION_AL_CLIENTE');
+  const [reportOrigin, setReportOrigin] = useState<'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'>('WEB_USUARIO');
   const [priority, setPriority] = useState<'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA'>('MEDIA');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
@@ -618,9 +618,9 @@ export const CreateIncidentPage: React.FC = () => {
                   size="compact"
                 >
                   <option value="WEB_USUARIO">Web de Usuario</option>
-                  <option value="LECTURISTA">Lecturista</option>
+                  {/* <option value="LECTURISTA">Lecturista</option>
                   <option value="ATENCION_AL_CLIENTE">Atención al Cliente</option>
-                  <option value="INSPECTOR">Inspector</option>
+                  <option value="INSPECTOR">Inspector</option> */}
                 </Select>
               </div>
             </div>

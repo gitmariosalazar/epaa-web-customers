@@ -14,11 +14,6 @@ import type {
 import { SessionExpirationDialog } from '@/shared/presentation/components/Auth/SessionExpirationDialog';
 import { LoginUseCase } from '@/modules/auth/application/usecases/LoginUseCase';
 import { LogoutUseCase } from '@/modules/auth/application/usecases/LogoutUseCase';
-import {
-  VerifyUserUseCase,
-  UserNotFoundError,
-  UserInactiveError
-} from '@/modules/auth/application/usecases/VerifyUserUseCase';
 import { AuthRepositoryImpl } from '@/modules/auth/infrastructure/repositories/AuthRepositoryImpl';
 import { apiClient } from '@/shared/infrastructure/api/client/ApiClient';
 import { localStorageService } from '@/shared/infrastructure/storage/LocalStorageService';
@@ -82,7 +77,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const authRepository = new AuthRepositoryImpl();
   const loginUseCase = new LoginUseCase(authRepository);
   const logoutUseCase = new LogoutUseCase(authRepository);
-  const verifyUserUseCase = new VerifyUserUseCase(authRepository);
 
   /**
    * Attempts a silent token refresh when the proactive timer fires.
@@ -223,70 +217,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   /**
-   * SECURITY: Verifies the cached session against the backend.
-   *
-   * Algorithm:
-   * 1. Read the stored user identifier (username or email) from localStorage.
-   * 2. Call POST /auth/verify — the backend asserts the account exists and is active.
-   * 3. On any failure (network error, user not found, account inactive):
-   *    wipe the local session and redirect to /login to prevent unauthorized access.
-   *
-   * SECURITY POLICY: fail-closed — any ambiguous or failed verify call
-   * results in session revocation, not silent pass-through.
+   * Verifies the cached session integrity.
+   * Validates local tokens and, if expired, attempts a silent refresh.
    *
    * @returns `true` if the session is valid, `false` if it was invalidated.
    */
   const verifySessionIntegrity = useCallback(async (): Promise<boolean> => {
     const storedUser = localStorageService.getItem('user');
-    if (!storedUser) return false;
+    const storedToken = localStorageService.getItem('token');
+    if (!storedUser || !storedToken) return false;
 
-    let parsedUser: AuthSession['user'];
     try {
-      parsedUser = JSON.parse(storedUser);
+      JSON.parse(storedUser);
     } catch {
-      // Corrupted storage — clear and bail
       clearSession();
       return false;
     }
 
-    // Use `username` as the primary identifier; fall back to `email`
-    const identifier = parsedUser.username ?? parsedUser.email;
-    if (!identifier) {
-      console.warn(
-        '[AuthContext] No identifier found in stored user — clearing session.'
-      );
-      clearSession();
-      return false;
-    }
-
-    setIsVerifying(true);
-    try {
-      await verifyUserUseCase.execute({ username_or_email: identifier });
-      console.info('[AuthContext] Session integrity verified ✓');
-      return true;
-    } catch (error) {
-      if (error instanceof UserNotFoundError) {
-        console.warn(
-          '[AuthContext] SECURITY: User no longer exists — invalidating session.'
-        );
-      } else if (error instanceof UserInactiveError) {
-        console.warn(
-          '[AuthContext] SECURITY: User account is inactive — invalidating session.'
-        );
-      } else {
-        // Network failure, timeout, 5xx, or unexpected error.
-        // FAIL-CLOSED: revoke the local session to prevent stale access.
-        console.error(
-          '[AuthContext] Verify call failed — failing closed for security.',
-          error
-        );
+    if (isTokenExpired(storedToken)) {
+      setIsVerifying(true);
+      try {
+        const session = await tokenRefreshCoordinator.refresh();
+        persistSession(session);
+        return true;
+      } catch {
+        clearSession();
+        return false;
+      } finally {
+        setIsVerifying(false);
       }
-      clearSession();
-      window.location.href = '/login';
-      return false;
-    } finally {
-      setIsVerifying(false);
     }
+
+    return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -298,28 +260,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const storedUser = localStorageService.getItem('user');
 
     if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setToken(storedToken);
+        setUser(parsedUser);
 
-      if (isTokenExpired(storedToken)) {
-        // Token already expired on load — attempt silent refresh immediately
-        console.info(
-          '[AuthContext] Stored token is expired on load — attempting refresh.'
-        );
-        attemptSilentRefresh();
-      } else {
-        // Token still valid — schedule the proactive refresh timer
-        scheduleTokenRefresh(storedToken);
+        if (isTokenExpired(storedToken)) {
+          // Token already expired on load — attempt silent refresh immediately
+          console.info(
+            '[AuthContext] Stored token is expired on load — attempting refresh.'
+          );
+          attemptSilentRefresh();
+        } else {
+          // Token still valid — schedule the proactive refresh timer
+          scheduleTokenRefresh(storedToken);
+          // Connect WebSocket with current valid token
+          realtimeService.connect(environments.API_URL, storedToken);
+        }
+        // Idle detection must run independently of the refresh schedule
+        startIdleWatcher();
+      } catch (err) {
+        console.error('[AuthContext] Failed to parse stored session:', err);
+        clearSession();
       }
-      // Idle detection must run independently of the refresh schedule
-      startIdleWatcher();
-
-      // SECURITY: Even with a valid local token, verify the account still
-      // exists and is active on the backend. This guards against:
-      //  - deleted accounts with cached tokens
-      //  - deactivated accounts
-      //  - revoked sessions not yet reflected locally
-      verifySessionIntegrity();
     }
 
     setIsLoading(false);
