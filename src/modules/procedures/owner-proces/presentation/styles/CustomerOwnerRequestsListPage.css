@@ -1,0 +1,319 @@
+/* CustomerOwnerRequestsListPage.css — Listado por filas tipo tabla con DataList (Light & Dark) */
+.cop-page--list {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 0.5rem;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.cop-page--list > .cop-header,
+.cop-page--list > .cop-kpi-grid,
+.cop-page--list > .cop-card,
+.cop-page--list > .cop-alert {
+  flex-shrink: 0;
+}
+
+.cop-list-board {
+  --cop-row-cols: minmax(145px, 1.15fr) minmax(115px, 0.8fr)
+    minmax(220px, 1.85fr) minmax(110px, 0.75fr) minmax(150px, 1fr)
+    minmax(130px, 0.85fr) 108px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  gap: 0.5rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Cabecera tipo tabla */
+.cop-list-head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: var(--cop-row-cols);
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 1.05rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.08));
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.cop-list-head__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.cop-list-head__btn:hover,
+.cop-list-head__btn.is-sorted {
+  color: var(--text-main);
+}
+
+.cop-list-head__action {
+  text-align: right;
+}
+
+/* DataList wrapper */
+.cop-datalist-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  gap: 0.65rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.cop-datalist-container .table-body-wrapper {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.cop-datalist-container .table-pagination-container {
+  flex-shrink: 0;
+  margin-top: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.cop-datalist-container .empty-state-cell {
+  flex: 1;
+  width: 100%;
+  min-height: 160px !important;
+  padding: 1.5rem 1rem;
+}
+
+.cop-request-rows {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: 0.45rem;
+  padding: 2px 0;
+}
+
+/* Fila horizontal tipo tabla */
+.cop-list-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cop-row-cols);
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.78rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.18s ease,
+    transform 0.14s ease;
+}
+
+.cop-list-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.cop-list-row--needs-action {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.cop-list-row--needs-action::before {
+  background: #dc2626;
+}
+
+.cop-list-row:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: color-mix(in srgb, var(--surface) 96%, #f59e0b);
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+  transform: translateY(-1px);
+}
+
+.cop-list-row:hover::before {
+  background: #f59e0b;
+}
+
+.cop-list-row__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.cop-list-row__number {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cop-list-row__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cop-list-row__sub-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.cop-list-row__conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.2rem 0.55rem;
+  border-radius: 8px;
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--border-color);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.cop-list-row__transfer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.cop-list-row__owner-prev {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cop-list-row__owner-arrow {
+  color: #f59e0b;
+  flex-shrink: 0;
+}
+
+.cop-list-row__owner-new {
+  color: var(--text-main);
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cop-list-row__person-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.12);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cop-list-row__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cop-list-row__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1080px) {
+  .cop-list-head {
+    display: none;
+  }
+
+  .cop-list-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 0.85rem;
+  }
+
+  .cop-list-row__cell--wide {
+    grid-column: 1 / -1;
+  }
+
+  .cop-list-row__action {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 768px), (max-height: 620px) {
+  .cop-page--list {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  .cop-list-board {
+    min-height: 320px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cop-list-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+:root.dark .cop-list-row:hover,
+.dark .cop-list-row:hover,
+[data-theme='dark'] .cop-list-row:hover {
+  background: rgba(245, 158, 11, 0.08);
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.45);
+}

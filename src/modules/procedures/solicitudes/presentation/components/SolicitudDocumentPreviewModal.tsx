@@ -11,8 +11,8 @@ import { PreviewDocumentUseCase } from '@/modules/documents/application/usecases
 import { DownloadDocumentUseCase } from '@/modules/documents/application/usecases/DownloadDocumentUseCase';
 import { DocumentRepositoryImpl } from '@/modules/documents/infrastructure/repositories/DocumentRepositoryImpl';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import {
-  X,
   FileText,
   Download,
   ExternalLink,
@@ -25,6 +25,7 @@ import {
   Loader2
 } from 'lucide-react';
 import type { RolOrPermission } from '@/shared/utils/interfaces/RolOrPermission';
+import '../styles/SolicitudDocumentPreviewModal.css';
 
 const previewUseCase = new PreviewDocumentUseCase(new DocumentRepositoryImpl());
 const downloadUseCase = new DownloadDocumentUseCase(
@@ -427,33 +428,15 @@ export const SolicitudDocumentPreviewModal: React.FC<
     };
 
     return (
-      <div
-        className="doc-modal__overlay"
-        onClick={(e) => e.target === e.currentTarget && onClose()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Documentos de ${solicitudNumero}`}
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="xxl"
+        title="Documentos adjuntos"
+        description={solicitudNumero}
+        icon={<FileText size={20} style={{ color: 'var(--accent)' }} />}
       >
-        <div className="doc-modal__panel">
-          {/* ── Header ── */}
-          <div className="doc-modal__header">
-            <div className="doc-modal__header-left">
-              <FileText size={18} style={{ color: 'var(--accent)' }} />
-              <div>
-                <span className="doc-modal__title">Documentos adjuntos</span>
-                <span className="doc-modal__subtitle">{solicitudNumero}</span>
-              </div>
-            </div>
-            <button
-              className="doc-modal__close"
-              onClick={onClose}
-              aria-label="Cerrar"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="doc-modal__body">
+        <div className="doc-modal__body doc-modal__body--shared">
             {/* ── Sidebar: document list ── */}
             <div className="doc-modal__sidebar">
               <p className="doc-modal__sidebar-title">
@@ -852,7 +835,6 @@ export const SolicitudDocumentPreviewModal: React.FC<
               </div>
             )}
           </div>
-        </div>
-      </div>
+      </Modal>
     );
   };

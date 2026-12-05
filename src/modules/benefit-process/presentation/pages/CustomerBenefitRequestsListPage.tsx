@@ -1,9 +1,23 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
-import { Award, Eye, FilePlus2, Heart, RefreshCw } from 'lucide-react';
+import {
+  DataList,
+  type Column,
+} from '@/shared/presentation/components/Table/DataList';
+import {
+  ArrowUpDown,
+  Award,
+  Calendar,
+  Eye,
+  FilePlus2,
+  Hash,
+  Heart,
+  MapPin,
+  RefreshCw,
+} from 'lucide-react';
 import type {
   BenefitRequestResponseDto,
   BenefitType,
@@ -13,9 +27,13 @@ import {
   CustomerBenefitStatusBadge,
   CustomerBenefitTypeBadge,
 } from '../components/CustomerBenefitBadges';
-import { formatBenefitDate } from '../config/customerBenefitConfig';
+import {
+  formatBenefitDate,
+  getCustomerBenefitStatusConfig,
+} from '../config/customerBenefitConfig';
 import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
 import '../styles/CustomerBenefitProcess.css';
+import '../styles/CustomerBenefitRequestsListPage.css';
 
 export const CustomerBenefitRequestsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,6 +49,10 @@ export const CustomerBenefitRequestsListPage: React.FC = () => {
   const [items, setItems] = useState<BenefitRequestResponseDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: keyof BenefitRequestResponseDto | string;
+    direction: 'asc' | 'desc';
+  } | null>({ key: 'createdAt', direction: 'desc' });
 
   useEffect(() => {
     setBenefitType(initialType);
@@ -62,9 +84,80 @@ export const CustomerBenefitRequestsListPage: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  const toggleSort = (key: keyof BenefitRequestResponseDto) => {
+    setSortConfig((prev) =>
+      prev && prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: 'asc' },
+    );
+  };
+
+  const sortedItems = useMemo(() => {
+    if (!sortConfig) return items;
+    const { key, direction } = sortConfig;
+    const factor = direction === 'asc' ? 1 : -1;
+    return [...items].sort((a, b) => {
+      const va = String(
+        (a as unknown as Record<string, unknown>)[String(key)] ?? '',
+      );
+      const vb = String(
+        (b as unknown as Record<string, unknown>)[String(key)] ?? '',
+      );
+      return va.localeCompare(vb, 'es', { numeric: true }) * factor;
+    });
+  }, [items, sortConfig]);
+
+  const columns = useMemo<Column<BenefitRequestResponseDto>[]>(
+    () => [
+      {
+        id: 'requestNumber',
+        header: 'N° Solicitud',
+        accessor: 'requestNumber',
+        sortable: true,
+        sortKey: 'requestNumber',
+        filterValueGetter: (item) => item.requestNumber,
+      },
+      {
+        id: 'connectionId',
+        header: 'Acometida',
+        accessor: (item) => item.connectionId ?? '—',
+        sortable: true,
+        sortKey: 'connectionId',
+        filterValueGetter: (item) => item.connectionId ?? '',
+      },
+      {
+        id: 'benefitType',
+        header: 'Beneficio',
+        accessor: 'benefitType',
+        sortable: true,
+        sortKey: 'benefitType',
+        filterValueGetter: (item) =>
+          `${item.benefitType} ${item.conadisCard ?? ''}`,
+      },
+      {
+        id: 'status',
+        header: 'Estado',
+        accessor: (item) => getCustomerBenefitStatusConfig(item.status).label,
+        sortable: true,
+        sortKey: 'status',
+        filterValueGetter: (item) =>
+          getCustomerBenefitStatusConfig(item.status).label,
+      },
+      {
+        id: 'createdAt',
+        header: 'Fecha',
+        accessor: (item) => formatBenefitDate(item.createdAt),
+        sortable: true,
+        sortKey: 'createdAt',
+        filterValueGetter: (item) => formatBenefitDate(item.createdAt),
+      },
+    ],
+    [],
+  );
+
   return (
     <PageLayout>
-      <div className="cbp-page">
+      <div className="cbp-page cbp-page--list">
         <header className="cbp-header">
           <div className="cbp-header__left">
             <div className="cbp-header__icon">
@@ -110,7 +203,12 @@ export const CustomerBenefitRequestsListPage: React.FC = () => {
         <section className="cbp-card">
           <div
             className="cbp-card__body"
-            style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}
+            style={{
+              display: 'flex',
+              gap: '0.6rem',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
           >
             <select
               className="cbp-select"
@@ -141,65 +239,140 @@ export const CustomerBenefitRequestsListPage: React.FC = () => {
           </div>
         )}
 
-        <section className="cbp-card">
-          <div className="cbp-card__body" style={{ padding: 0 }}>
-            {isLoading ? (
-              <div className="cbp-empty-box">
-                <CircularProgress />
-              </div>
-            ) : items.length === 0 ? (
+        <div className="cbp-list-board">
+          {!isLoading && sortedItems.length > 0 && (
+            <div className="cbp-list-head" role="row">
+              <button
+                type="button"
+                className={`cbp-list-head__btn ${sortConfig?.key === 'requestNumber' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('requestNumber')}
+              >
+                <span>Solicitud</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`cbp-list-head__btn ${sortConfig?.key === 'connectionId' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('connectionId')}
+              >
+                <span>Acometida</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`cbp-list-head__btn ${sortConfig?.key === 'benefitType' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('benefitType')}
+              >
+                <span>Modalidad / CONADIS</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`cbp-list-head__btn ${sortConfig?.key === 'status' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('status')}
+              >
+                <span>Estado</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`cbp-list-head__btn ${sortConfig?.key === 'createdAt' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('createdAt')}
+              >
+                <span>Fecha</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span className="cbp-list-head__action">Acción</span>
+            </div>
+          )}
+
+          <DataList<BenefitRequestResponseDto>
+            data={isLoading ? [] : sortedItems}
+            columns={columns}
+            isLoading={isLoading}
+            loadingState={<CircularProgress />}
+            emptyState={
               <div className="cbp-empty-box">
                 Aún no ha enviado solicitudes de beneficio social.
               </div>
-            ) : (
-              <div className="cbp-table-wrap">
-                <table className="cbp-table">
-                  <thead>
-                    <tr>
-                      <th>N° Solicitud</th>
-                      <th>Beneficio</th>
-                      <th>Acometida</th>
-                      <th>Estado</th>
-                      <th>Fecha</th>
-                      <th>Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item) => (
-                      <tr key={item.requestId}>
-                        <td>
-                          <strong>{item.requestNumber}</strong>
-                        </td>
-                        <td>
-                          <CustomerBenefitTypeBadge type={item.benefitType} />
-                        </td>
-                        <td>{item.connectionId ?? '—'}</td>
-                        <td>
-                          <CustomerBenefitStatusBadge status={item.status} />
-                        </td>
-                        <td>{formatBenefitDate(item.createdAt)}</td>
-                        <td>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() =>
-                              navigate(
-                                `/benefit-process/requests/${item.requestId}`,
-                              )
-                            }
-                            leftIcon={<Eye size={13} />}
-                          >
-                            Ver detalle
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            }
+            gridClassName="cbp-request-rows"
+            containerClassName="cbp-datalist-container"
+            fullHeight={true}
+            pagination={true}
+            pageSize={12}
+            showRowsPerPage={true}
+            showColumnModal={true}
+            showFilters={true}
+            showTotalRecords={true}
+            sortConfig={sortConfig}
+            onSort={(key, direction) => setSortConfig({ key, direction })}
+            renderItem={(item) => (
+              <article
+                key={item.requestId}
+                className="cbp-list-row"
+                onClick={() =>
+                  navigate(`/benefit-process/requests/${item.requestId}`)
+                }
+              >
+                <div className="cbp-list-row__cell">
+                  <span className="cbp-list-row__number">
+                    {item.requestNumber}
+                  </span>
+                  <span className="cbp-list-row__sub" title={item.address}>
+                    <MapPin size={11} className="cbp-list-row__sub-icon" />
+                    {item.address || 'Sin dirección'}
+                  </span>
+                </div>
+
+                <div className="cbp-list-row__cell">
+                  <span className="cbp-list-row__conn-pill">
+                    <Hash size={11} />
+                    {item.connectionId ?? '—'}
+                  </span>
+                </div>
+
+                <div className="cbp-list-row__cell">
+                  <CustomerBenefitTypeBadge type={item.benefitType} />
+                  <span className="cbp-list-row__sub">
+                    {item.benefitType === 'DISCAPACIDAD'
+                      ? `${item.conadisCard ?? '—'}${
+                          item.disabilityPercentage !== null
+                            ? ` · ${item.disabilityPercentage}%`
+                            : ''
+                        }`
+                      : 'Adulto Mayor (65+)'}
+                  </span>
+                </div>
+
+                <div className="cbp-list-row__cell">
+                  <CustomerBenefitStatusBadge status={item.status} />
+                </div>
+
+                <div className="cbp-list-row__cell">
+                  <span className="cbp-list-row__date">
+                    <Calendar size={12} />
+                    {formatBenefitDate(item.createdAt)}
+                  </span>
+                </div>
+
+                <div className="cbp-list-row__action">
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/benefit-process/requests/${item.requestId}`);
+                    }}
+                    leftIcon={<Eye size={13} />}
+                  >
+                    Ver detalle
+                  </Button>
+                </div>
+              </article>
             )}
-          </div>
-        </section>
+          />
+        </div>
       </div>
     </PageLayout>
   );

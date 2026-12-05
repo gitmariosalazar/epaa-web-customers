@@ -32,6 +32,7 @@ import type {
 } from '../../domain/dto/owner-process.dto';
 import { useCustomerOwnerProcessContext } from '../context/CustomerOwnerProcessContext';
 import { OWNER_PERSON_TYPE_LABELS } from '../config/ownerProcessConfig';
+import { CustomerOwnerDocumentUploadCard } from '../components/CustomerOwnerDocumentUploadCard';
 import { extractOwnerProcessErrorMessage } from '../../infrastructure/mappers/owner-process-error.helper';
 import '../styles/CustomerOwnerProcess.css';
 
@@ -196,28 +197,23 @@ export const CustomerOwnerNewRequestPage: React.FC = () => {
   const allMandatoryUploaded =
     requirements.length > 0 && missingMandatoryRequirements.length === 0;
 
-  const handleSelectFile = (
-    req: OwnerRequirementResponseDto,
-    file: File | null,
-  ) => {
-    if (file && req.maxSizeMb > 0 && file.size > req.maxSizeMb * 1024 * 1024) {
-      MessageToastCustom(
-        'warning',
-        `El archivo "${file.name}" supera el límite de ${req.maxSizeMb} MB.`,
-        'Tamaño excedido',
-      );
-      return;
-    }
+  const handleAttachFile = useCallback(
+    (documentTypeCode: string, file: File) => {
+      setFilesByCode((prev) => ({
+        ...prev,
+        [documentTypeCode]: file,
+      }));
+    },
+    [],
+  );
+
+  const handleRemoveFile = useCallback((documentTypeCode: string) => {
     setFilesByCode((prev) => {
       const next = { ...prev };
-      if (file) {
-        next[req.documentTypeCode] = file;
-      } else {
-        delete next[req.documentTypeCode];
-      }
+      delete next[documentTypeCode];
       return next;
     });
-  };
+  }, []);
 
   const handleSubmit = async () => {
     if (!selectedConnection || !isNewClientIdValid) return;
@@ -735,66 +731,22 @@ export const CustomerOwnerNewRequestPage: React.FC = () => {
               {loadingRequirements ? (
                 <div className="cop-empty-box">Cargando requisitos...</div>
               ) : (
-                requirements.map((req) => {
-                  const chosen = filesByCode[req.documentTypeCode];
-                  return (
-                    <div key={req.requirementId} className="cop-resubmit-card">
-                      <div className="cop-doc-row__title">
-                        <span>
-                          {req.order}. {req.documentTypeName}
-                        </span>
-                        {chosen ? (
-                          <span className="cop-pill cop-pill--success">
-                            Cargado
-                          </span>
-                        ) : req.isMandatory ? (
-                          <span className="cop-pill cop-pill--danger">
-                            Obligatorio
-                          </span>
-                        ) : null}
-                        {req.cost > 0 && (
-                          <span className="cop-pill cop-pill--warn">
-                            ${req.cost.toFixed(2)} USD
-                          </span>
-                        )}
-                      </div>
-                      <span className="cop-doc-row__sub">
-                        {req.description}
-                        {req.note ? ` · ${req.note}` : ''} · Formatos:{' '}
-                        {req.allowedExtensions.join(', ').toUpperCase()} (máx.{' '}
-                        {req.maxSizeMb} MB)
-                      </span>
-                      <div className="cop-search-row">
-                        <label className="cop-file-drop">
-                          <Upload size={15} />
-                          <span>
-                            {chosen
-                              ? `Listo: ${chosen.name} (${(chosen.size / 1024).toFixed(1)} KB)`
-                              : 'Seleccionar archivo desde su dispositivo'}
-                          </span>
-                          <input
-                            type="file"
-                            accept={req.allowedExtensions
-                              .map((ext) => `.${ext}`)
-                              .join(',')}
-                            onChange={(e) =>
-                              handleSelectFile(req, e.target.files?.[0] ?? null)
-                            }
-                          />
-                        </label>
-                        {chosen && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => handleSelectFile(req, null)}
-                          >
-                            Quitar
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+                <div className="cop-doc-list">
+                  {requirements.map((req, index) => (
+                    <CustomerOwnerDocumentUploadCard
+                      key={req.requirementId}
+                      requirement={req}
+                      index={index}
+                      stepNumber={req.order > 0 ? req.order : index + 1}
+                      file={filesByCode[req.documentTypeCode]}
+                      disabled={isSubmitting}
+                      onSelectFile={(file) =>
+                        handleAttachFile(req.documentTypeCode, file)
+                      }
+                      onRemoveFile={() => handleRemoveFile(req.documentTypeCode)}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className="cop-modal-footer">

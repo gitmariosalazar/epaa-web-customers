@@ -5,6 +5,7 @@ import { Button } from '@/shared/presentation/components/Button/Button';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+import type { DocumentUploadCardLabels } from '@/shared/presentation/components/DocumentUploadCard';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -31,10 +32,16 @@ import {
   INITIAL_MANDATORY_SUSPENSION_DOC_CODES,
 } from '../config/customerSuspensionConfig';
 import { CustomerSuspensionTypeBadge } from '../components/CustomerSuspensionBadges';
+import { CustomerSuspensionDocumentUploadCard } from '../components/CustomerSuspensionDocumentUploadCard';
 import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
 import '../styles/CustomerSuspensionProcess.css';
 
 type WizardStep = 1 | 2 | 3 | 4;
+
+const SUSPENSION_UPLOAD_CARD_LABELS: DocumentUploadCardLabels = {
+  mandatoryBadge: 'Obligatorio',
+  optionalBadge: 'Opcional ahora / Pago $25.00',
+};
 
 export const CustomerSuspensionNewRequestPage: React.FC = () => {
   const navigate = useNavigate();
@@ -201,25 +208,23 @@ export const CustomerSuspensionNewRequestPage: React.FC = () => {
   const allInitialMandatoryUploaded =
     requirements.length > 0 && missingInitialMandatory.length === 0;
 
-  const handleSelectFile = (
-    req: SuspensionRequirementResponseDto,
-    file: File | null,
-  ) => {
-    if (file && req.maxSizeMb > 0 && file.size > req.maxSizeMb * 1024 * 1024) {
-      MessageToastCustom(
-        'warning',
-        `El archivo "${file.name}" supera el límite de ${req.maxSizeMb} MB.`,
-        'Tamaño excedido',
-      );
-      return;
-    }
+  const handleAttachFile = useCallback(
+    (documentTypeCode: string, file: File) => {
+      setFilesByCode((prev) => ({
+        ...prev,
+        [documentTypeCode]: file,
+      }));
+    },
+    [],
+  );
+
+  const handleRemoveFile = useCallback((documentTypeCode: string) => {
     setFilesByCode((prev) => {
       const next = { ...prev };
-      if (file) next[req.documentTypeCode] = file;
-      else delete next[req.documentTypeCode];
+      delete next[documentTypeCode];
       return next;
     });
-  };
+  }, []);
 
   const handleSubmit = async () => {
     if (!selectedConnection || !allInitialMandatoryUploaded) return;
@@ -645,74 +650,27 @@ export const CustomerSuspensionNewRequestPage: React.FC = () => {
               {loadingReqs ? (
                 <div className="csp-empty-box">Cargando requisitos...</div>
               ) : (
-                requirements.map((req) => {
-                  const chosen = filesByCode[req.documentTypeCode];
-                  const isInitialRequired =
-                    INITIAL_MANDATORY_SUSPENSION_DOC_CODES.includes(
-                      req.documentTypeCode,
-                    );
-                  return (
-                    <div key={req.requirementId} className="csp-resubmit-card">
-                      <div className="csp-doc-row__title">
-                        <span>
-                          {req.order}. {req.documentTypeName}
-                        </span>
-                        {chosen ? (
-                          <span className="csp-pill csp-pill--success">
-                            Cargado
-                          </span>
-                        ) : isInitialRequired ? (
-                          <span className="csp-pill csp-pill--danger">
-                            Obligatorio
-                          </span>
-                        ) : (
-                          <span className="csp-pill csp-pill--warn">
-                            Opcional ahora / Pago $25.00
-                          </span>
-                        )}
-                        {req.cost > 0 && (
-                          <span className="csp-pill csp-pill--warn">
-                            ${req.cost.toFixed(2)} USD
-                          </span>
-                        )}
-                      </div>
-                      <span className="csp-doc-row__sub">
-                        {req.description}
-                        {req.note ? ` · ${req.note}` : ''} · Formatos:{' '}
-                        {req.allowedExtensions.join(', ').toUpperCase()} (máx.{' '}
-                        {req.maxSizeMb} MB)
-                      </span>
-                      <div className="csp-search-row">
-                        <label className="csp-file-drop">
-                          <Upload size={14} />
-                          <span>
-                            {chosen
-                              ? `Listo: ${chosen.name} (${(chosen.size / 1024).toFixed(1)} KB)`
-                              : 'Seleccionar archivo desde su dispositivo'}
-                          </span>
-                          <input
-                            type="file"
-                            accept={req.allowedExtensions
-                              .map((ext) => `.${ext}`)
-                              .join(',')}
-                            onChange={(e) =>
-                              handleSelectFile(req, e.target.files?.[0] ?? null)
-                            }
-                          />
-                        </label>
-                        {chosen && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => handleSelectFile(req, null)}
-                          >
-                            Quitar
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+                <div className="csp-doc-list">
+                  {requirements.map((req, index) => (
+                    <CustomerSuspensionDocumentUploadCard
+                      key={req.requirementId}
+                      requirement={req}
+                      index={index}
+                      stepNumber={req.order > 0 ? req.order : index + 1}
+                      isMandatoryOverride={INITIAL_MANDATORY_SUSPENSION_DOC_CODES.includes(
+                        req.documentTypeCode,
+                      )}
+                      accent={suspensionType === 'TEMPORAL' ? 'amber' : 'red'}
+                      file={filesByCode[req.documentTypeCode]}
+                      disabled={isSubmitting}
+                      labels={SUSPENSION_UPLOAD_CARD_LABELS}
+                      onSelectFile={(file) =>
+                        handleAttachFile(req.documentTypeCode, file)
+                      }
+                      onRemoveFile={() => handleRemoveFile(req.documentTypeCode)}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className="csp-modal-footer">

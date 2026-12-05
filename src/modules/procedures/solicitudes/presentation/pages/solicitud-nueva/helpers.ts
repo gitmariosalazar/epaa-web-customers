@@ -1,3 +1,9 @@
+import type {
+  SolicitudConnectionType,
+  SolicitudPersonType,
+  SolicitudPropertyUse,
+  SubmitSolicitudWithDocumentsRequestDto
+} from '../../../domain/dto/solicitud-request.dto';
 import type { DocumentosMap } from '@/modules/procedures/transactions/domain/models/DocumentoAdjunto';
 import type { Tramite } from '@/modules/procedures/transactions/domain/models/Tramite';
 import type { SolicitudForm } from './types';
@@ -46,7 +52,7 @@ export const getTipoSolicitudIdFromTramite = (tramite: Tramite): number => {
   return 1; // NUEVA_ACOMETIDA por defecto
 };
 
-export const buildSolicitudFormData = ({
+export const buildSubmitSolicitudWithDocumentsDto = ({
   form,
   tramite,
   userId,
@@ -56,65 +62,70 @@ export const buildSolicitudFormData = ({
   tramite: Tramite;
   userId?: string;
   documentos: DocumentosMap;
-}): FormData => {
-  const formData = new FormData();
-
-  formData.append('clientId', form.cedula);
-  formData.append('userId', userId || '');
-
+}): SubmitSolicitudWithDocumentsRequestDto => {
   // ID del trámite real en tramites.tipo_solicitud
   const requestTypeId = getTipoSolicitudIdFromTramite(tramite);
-  formData.append('requestTypeId', String(requestTypeId));
 
-  const acometidaId = form.detalles?.acometida_id || form.detalles?.numero_cuenta || '';
-  if (acometidaId) {
-    formData.append('acometidaId', acometidaId);
-  }
+  const acometidaId: string | undefined =
+    form.detalles?.acometida_id || form.detalles?.numero_cuenta || undefined;
 
-  const personTypeVal = form.tipo_persona === 'JURIDICA' ? 'JURIDICA' : 'NATURAL';
-  formData.append('personType', personTypeVal);
+  const personType: SolicitudPersonType =
+    form.tipo_persona === 'JURIDICA' ? 'JURIDICA' : 'NATURAL';
 
-  const connectionTypeVal =
-    tramite.categoria === 'alcantarillado' ? 'ALCANTARILLADO' : 'AGUA_POTABLE';
-  formData.append('connectionType', connectionTypeVal);
+  const selectedConnectionType = form.detalles?.tipo_acometida;
+  const connectionType: SolicitudConnectionType =
+    selectedConnectionType === 'AGUA_POTABLE' ||
+    selectedConnectionType === 'ALCANTARILLADO'
+      ? selectedConnectionType
+      : tramite.categoria === 'alcantarillado'
+        ? 'ALCANTARILLADO'
+        : 'AGUA_POTABLE';
 
-  const useType = (form.detalles?.tipo_uso || '').toLowerCase();
-  let propertyUseVal = 'RESIDENCIAL';
-  if (useType.includes('comercial')) propertyUseVal = 'COMERCIAL';
-  else if (useType.includes('industrial')) propertyUseVal = 'INDUSTRIAL';
-  formData.append('propertyUse', propertyUseVal);
+  const useType = String(form.detalles?.tipo_uso || '').toLowerCase();
+  let propertyUse: SolicitudPropertyUse = 'RESIDENCIAL';
+  if (useType.includes('comercial')) propertyUse = 'COMERCIAL';
+  else if (useType.includes('industrial')) propertyUse = 'INDUSTRIAL';
 
-  const callePrincipal = form.detalles?.calle_principal || '';
-  const calleSecundaria = form.detalles?.calle_secundaria || '';
-  const barrio = form.detalles?.barrio || '';
-  const parroquia = form.detalles?.parroquia || '';
-  const fullAddress = `${callePrincipal}${calleSecundaria ? ` y ${calleSecundaria}` : ''}, Sector: ${barrio}, Parroquia: ${parroquia}`;
-  formData.append('address', fullAddress);
+  const callePrincipal = String(form.detalles?.calle_principal || '');
+  const calleSecundaria = String(form.detalles?.calle_secundaria || '');
+  const barrio = String(form.detalles?.barrio || '');
+  const parroquia = String(form.detalles?.parroquia || '');
+  const address = `${callePrincipal}${calleSecundaria ? ` y ${calleSecundaria}` : ''}, Sector: ${barrio}, Parroquia: ${parroquia}`;
 
-  const cadastralKeyVal =
-    form.detalles?.clave_catastral || null;
-  formData.append('cadastralKey', cadastralKeyVal);
+  const cadastralKey: string | null = form.detalles?.clave_catastral || null;
 
   const additionalInfo = {
     nombres: form.nombres,
     apellidos: form.apellidos,
     email: form.email,
     telefono: form.telefono,
-    referencia: form.detalles?.referencia || '',
-    diametro_solicitado: form.detalles?.diametro_solicitado || '',
-    observaciones: form.detalles?.observaciones || ''
+    referencia: String(form.detalles?.referencia || ''),
+    diametro_solicitado: String(form.detalles?.diametro_solicitado || ''),
+    observaciones: String(form.detalles?.observaciones || '')
   };
-  formData.append('additionalInfo', JSON.stringify(additionalInfo));
 
-  const docTypeIds: string[] = [];
+  const files: File[] = [];
+  const documentTypeIds: string[] = [];
   Object.values(documentos).forEach((doc) => {
     const dbId = mapRequisitoIdToDbId(doc.requisitoId, tramite);
-    docTypeIds.push(dbId);
-    formData.append('files', doc.file);
+    documentTypeIds.push(dbId);
+    files.push(doc.file);
   });
-  formData.append('documentTypeIds', docTypeIds.join(','));
 
-  return formData;
+  return {
+    clientId: form.cedula,
+    userId: userId || '',
+    requestTypeId,
+    acometidaId,
+    personType,
+    connectionType,
+    propertyUse,
+    address,
+    cadastralKey,
+    additionalInfo,
+    files,
+    documentTypeIds
+  };
 };
 
 export const isLocationTramite = (categoria?: string): boolean =>

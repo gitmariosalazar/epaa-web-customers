@@ -2,6 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+import {
+  DocumentUploadCard,
+  type DocumentUploadCardLabels
+} from '@/shared/presentation/components/DocumentUploadCard';
 import { Upload } from 'lucide-react';
 import type {
   BenefitDocumentResponseDto,
@@ -9,6 +13,11 @@ import type {
 } from '../../domain/dto/benefit-process.dto';
 import { useCustomerBenefitProcessContext } from '../context/CustomerBenefitProcessContext';
 import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
+
+const BENEFIT_RESUBMIT_LABELS: DocumentUploadCardLabels = {
+  mandatoryBadge: 'Observado',
+  uploadCta: 'Subir corrección',
+};
 
 interface CustomerBenefitResubmitModalProps {
   isOpen: boolean;
@@ -102,23 +111,28 @@ export const CustomerBenefitResubmitModal: React.FC<
       size="md"
     >
       <form className="cbp-stack" onSubmit={(e) => void handleSubmit(e)}>
-        {rejectedDocs.map((doc) => (
-          <div key={doc.documentId} className="cbp-resubmit-card">
-            <strong style={{ fontSize: '0.84rem' }}>
-              {doc.documentTypeName}
-            </strong>
-            <span className="cbp-doc-row__reason">
-              Motivo: {doc.rejectionReason || 'Documento observado'}
-            </span>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(e) =>
-                handleFileChange(doc.documentId, e.target.files?.[0] ?? null)
-              }
+        <div className="cbp-doc-list">
+          {rejectedDocs.map((doc, index) => (
+            <DocumentUploadCard
+              key={doc.documentId}
+              requirement={{
+                id: doc.documentId,
+                title: doc.documentTypeName,
+                description: `Motivo: ${doc.rejectionReason || 'Documento observado'}`,
+                isMandatory: true,
+                allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+                maxSizeMb: 10,
+              }}
+              index={index}
+              accent="emerald"
+              file={selectedFiles[doc.documentId]}
+              disabled={isSubmitting}
+              labels={BENEFIT_RESUBMIT_LABELS}
+              onSelectFile={(file) => handleFileChange(doc.documentId, file)}
+              onRemoveFile={() => handleFileChange(doc.documentId, null)}
             />
-          </div>
-        ))}
+          ))}
+        </div>
 
         <div className="cbp-field">
           <label className="cbp-field__label">

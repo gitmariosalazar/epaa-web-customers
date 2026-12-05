@@ -29,3 +29,108 @@
   background-color: var(--surface-hover);
   border-top: 1px solid var(--border-color);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Card Accordion Modifiers & Elements
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.card__header-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.card__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.card__header--flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md, 12px);
+}
+
+.card--accordion .card__header--clickable {
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--transition-fast, 0.2s ease),
+    filter var(--transition-fast, 0.2s ease);
+}
+
+.card--accordion .card__header--clickable:hover {
+  background-color: var(--surface-hover);
+}
+
+.card--accordion .card__header--clickable:focus-visible {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: -2px;
+}
+
+.card--accordion.card--collapsed .card__header {
+  border-bottom: none;
+  padding-bottom: var(--spacing-lg);
+}
+
+.card__header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm, 10px);
+  min-width: 0;
+  flex: 1;
+}
+
+.card__header-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  color: var(--accent, #3b82f6);
+  flex-shrink: 0;
+}
+
+.card--accordion .card__header--clickable:hover .card__header-icon-wrap {
+  background: var(--border-color);
+}
+
+.card__header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm, 8px);
+  flex-shrink: 0;
+}
+
+.card__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: color var(--transition-fast, 0.2s ease);
+  flex-shrink: 0;
+}
+
+.card--accordion .card__header--clickable:hover .card__chevron {
+  color: var(--text-main);
+}
+
+.card--accordion .card__body {
+  animation: card-accordion-fade-in 0.2s ease;
+}
+
+@keyframes card-accordion-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -2,13 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
-import { AlertTriangle, Upload } from 'lucide-react';
+import {
+  DocumentUploadCard,
+  type DocumentUploadCardLabels
+} from '@/shared/presentation/components/DocumentUploadCard';
+import { Upload } from 'lucide-react';
 import type {
   ResubmitSuspensionDocumentItemDto,
   SuspensionDocumentResponseDto,
 } from '../../domain/dto/suspension-process.dto';
 import { useCustomerSuspensionProcessContext } from '../context/CustomerSuspensionProcessContext';
 import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
+
+const SUSPENSION_RESUBMIT_LABELS: DocumentUploadCardLabels = {
+  mandatoryBadge: 'Rechazado',
+  uploadCta: 'Subir corrección',
+};
 
 interface CustomerSuspensionDocumentResubmitModalProps {
   isOpen: boolean;
@@ -88,47 +97,41 @@ export const CustomerSuspensionDocumentResubmitModal: React.FC<
       size="lg"
     >
       <div className="csp-stack">
-        {rejectedDocs.map((doc) => {
-          const chosen = filesByDocId[doc.documentId];
-          return (
-            <div key={doc.documentId} className="csp-resubmit-card">
-              <div className="csp-doc-row__title">
-                <span>{doc.documentTypeName}</span>
-                <span className="csp-pill csp-pill--danger">RECHAZADO</span>
-              </div>
-              {doc.rejectionReason && (
-                <div className="csp-alert csp-alert--danger">
-                  <div className="csp-alert__content">
-                    <AlertTriangle size={14} />
-                    <span>{doc.rejectionReason}</span>
-                  </div>
-                </div>
-              )}
-              <div className="csp-search-row">
-                <label className="csp-file-drop">
-                  <Upload size={14} />
-                  <span>
-                    {chosen
-                      ? `Listo: ${chosen.name} (${(chosen.size / 1024).toFixed(1)} KB)`
-                      : 'Seleccionar archivo corregido'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      setFilesByDocId((prev) => ({
-                        ...prev,
-                        [doc.documentId]: f,
-                      }));
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-          );
-        })}
+        <div className="csp-doc-list">
+          {rejectedDocs.map((doc, index) => (
+            <DocumentUploadCard
+              key={doc.documentId}
+              requirement={{
+                id: doc.documentId,
+                title: doc.documentTypeName,
+                description: doc.rejectionReason
+                  ? `Observación: ${doc.rejectionReason}`
+                  : 'Documento observado pendiente de corrección.',
+                isMandatory: true,
+                allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+                maxSizeMb: 10,
+              }}
+              index={index}
+              accent="red"
+              file={filesByDocId[doc.documentId]}
+              disabled={isSubmitting}
+              labels={SUSPENSION_RESUBMIT_LABELS}
+              onSelectFile={(file) =>
+                setFilesByDocId((prev) => ({
+                  ...prev,
+                  [doc.documentId]: file,
+                }))
+              }
+              onRemoveFile={() =>
+                setFilesByDocId((prev) => {
+                  const next = { ...prev };
+                  delete next[doc.documentId];
+                  return next;
+                })
+              }
+            />
+          ))}
+        </div>
 
         <div>
           <label className="csp-field-label">Nota opcional</label>

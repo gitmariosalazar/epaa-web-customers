@@ -5,11 +5,18 @@ import { Button } from '@/shared/presentation/components/Button/Button';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
 import {
+  DataList,
+  type Column,
+} from '@/shared/presentation/components/Table/DataList';
+import {
   AlertTriangle,
+  ArrowUpDown,
   Calendar,
+  Eye,
   FilePlus2,
   Hash,
   History,
+  MapPin,
   RefreshCw,
   Search,
   XCircle,
@@ -29,6 +36,7 @@ import {
 } from '../config/customerSuspensionConfig';
 import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
 import '../styles/CustomerSuspensionProcess.css';
+import '../styles/CustomerSuspensionRequestsListPage.css';
 
 const TABS: readonly { label: string; value: SuspensionStatus | '' }[] = [
   { label: 'Todas', value: '' },
@@ -49,6 +57,10 @@ export const CustomerSuspensionRequestsListPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: keyof SuspensionRequestResponseDto | string;
+    direction: 'asc' | 'desc';
+  } | null>({ key: 'createdAt', direction: 'desc' });
 
   const refresh = useCallback(async () => {
     if (!customerIdentity.clientId) {
@@ -100,6 +112,77 @@ export const CustomerSuspensionRequestsListPage: React.FC = () => {
     );
   }, [items, search]);
 
+  const toggleSort = (key: keyof SuspensionRequestResponseDto) => {
+    setSortConfig((prev) =>
+      prev && prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: 'asc' },
+    );
+  };
+
+  const sortedItems = useMemo(() => {
+    if (!sortConfig) return filtered;
+    const { key, direction } = sortConfig;
+    const factor = direction === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      const va = String(
+        (a as unknown as Record<string, unknown>)[String(key)] ?? '',
+      );
+      const vb = String(
+        (b as unknown as Record<string, unknown>)[String(key)] ?? '',
+      );
+      return va.localeCompare(vb, 'es', { numeric: true }) * factor;
+    });
+  }, [filtered, sortConfig]);
+
+  const columns = useMemo<Column<SuspensionRequestResponseDto>[]>(
+    () => [
+      {
+        id: 'requestNumber',
+        header: 'N° Solicitud',
+        accessor: 'requestNumber',
+        sortable: true,
+        sortKey: 'requestNumber',
+        filterValueGetter: (item) => item.requestNumber,
+      },
+      {
+        id: 'connectionId',
+        header: 'Acometida',
+        accessor: (item) => item.connectionId ?? '—',
+        sortable: true,
+        sortKey: 'connectionId',
+        filterValueGetter: (item) => item.connectionId ?? '',
+      },
+      {
+        id: 'suspensionType',
+        header: 'Modalidad',
+        accessor: 'suspensionType',
+        sortable: true,
+        sortKey: 'suspensionType',
+        filterValueGetter: (item) =>
+          `${item.suspensionType} ${item.reason ?? ''}`,
+      },
+      {
+        id: 'status',
+        header: 'Estado',
+        accessor: (item) => getCustomerSuspensionStatusConfig(item.status).label,
+        sortable: true,
+        sortKey: 'status',
+        filterValueGetter: (item) =>
+          getCustomerSuspensionStatusConfig(item.status).label,
+      },
+      {
+        id: 'createdAt',
+        header: 'Fecha',
+        accessor: (item) => formatSuspensionDate(item.createdAt),
+        sortable: true,
+        sortKey: 'createdAt',
+        filterValueGetter: (item) => formatSuspensionDate(item.createdAt),
+      },
+    ],
+    [],
+  );
+
   const kpis = useMemo(() => {
     const needsAction = items.filter(
       (i) => i.status === 'DOCS_REJECTED' || i.status === 'PAGO_PENDIENTE',
@@ -113,9 +196,11 @@ export const CustomerSuspensionRequestsListPage: React.FC = () => {
     return { total: items.length, inProgress, needsAction, completed };
   }, [items]);
 
+  const loadingList = isLoading || customerIdentity.isLoading;
+
   return (
     <PageLayout>
-      <div className="csp-page">
+      <div className="csp-page csp-page--list">
         <header className="csp-header">
           <div className="csp-header__left">
             <div className="csp-header__icon">
@@ -207,101 +292,149 @@ export const CustomerSuspensionRequestsListPage: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por número de solicitud, acometida o motivo..."
             />
+          </div>
+        </section>
 
-            {isLoading || customerIdentity.isLoading ? (
-              <div className="csp-empty-box">
-                <CircularProgress />
-              </div>
-            ) : error ? (
-              <div className="csp-alert csp-alert--danger">
-                <div className="csp-alert__content">
-                  <AlertTriangle size={16} />
-                  <span>{error}</span>
-                </div>
-              </div>
-            ) : filtered.length === 0 ? (
+        {error && (
+          <div className="csp-alert csp-alert--danger">
+            <div className="csp-alert__content">
+              <AlertTriangle size={16} />
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="csp-list-board">
+          {!loadingList && sortedItems.length > 0 && (
+            <div className="csp-list-head" role="row">
+              <button
+                type="button"
+                className={`csp-list-head__btn ${sortConfig?.key === 'requestNumber' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('requestNumber')}
+              >
+                <span>Solicitud</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`csp-list-head__btn ${sortConfig?.key === 'connectionId' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('connectionId')}
+              >
+                <span>Acometida</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`csp-list-head__btn ${sortConfig?.key === 'suspensionType' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('suspensionType')}
+              >
+                <span>Modalidad / Motivo</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`csp-list-head__btn ${sortConfig?.key === 'status' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('status')}
+              >
+                <span>Estado</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`csp-list-head__btn ${sortConfig?.key === 'createdAt' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('createdAt')}
+              >
+                <span>Fecha</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span className="csp-list-head__action">Acción</span>
+            </div>
+          )}
+
+          <DataList<SuspensionRequestResponseDto>
+            data={loadingList ? [] : sortedItems}
+            columns={columns}
+            isLoading={loadingList}
+            loadingState={<CircularProgress />}
+            emptyState={
               <div className="csp-empty-box">
                 Aún no tiene solicitudes de suspensión registradas.
               </div>
-            ) : (
-              <div className="csp-request-grid">
-                {filtered.map((item) => {
-                  const cfg = getCustomerSuspensionStatusConfig(item.status);
-                  return (
-                    <div
-                      key={item.requestId}
-                      className="csp-request-card"
-                      onClick={() =>
-                        navigate(
-                          `/suspension-process/requests/${item.requestId}`,
-                        )
-                      }
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <strong style={{ fontSize: '0.92rem' }}>
-                          <Hash size={13} style={{ verticalAlign: 'middle' }} />{' '}
-                          {item.requestNumber}
-                        </strong>
-                        <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          <CustomerSuspensionTypeBadge
-                            type={item.suspensionType}
-                          />
-                          <CustomerSuspensionStatusBadge status={item.status} />
-                        </div>
-                      </div>
+            }
+            gridClassName="csp-request-rows"
+            containerClassName="csp-datalist-container"
+            fullHeight={true}
+            pagination={true}
+            pageSize={12}
+            showRowsPerPage={true}
+            showColumnModal={true}
+            showFilters={true}
+            showTotalRecords={true}
+            sortConfig={sortConfig}
+            onSort={(key, direction) => setSortConfig({ key, direction })}
+            renderItem={(item) => (
+              <article
+                key={item.requestId}
+                className="csp-list-row"
+                onClick={() =>
+                  navigate(`/suspension-process/requests/${item.requestId}`)
+                }
+              >
+                <div className="csp-list-row__cell">
+                  <span className="csp-list-row__number">
+                    {item.requestNumber}
+                  </span>
+                  <span className="csp-list-row__sub" title={item.address}>
+                    <MapPin size={11} className="csp-list-row__sub-icon" />
+                    {item.address || 'Sin dirección'}
+                  </span>
+                </div>
 
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>
-                        Acometida: <strong>{item.connectionId ?? '—'}</strong>
-                      </div>
+                <div className="csp-list-row__cell">
+                  <span className="csp-list-row__conn-pill">
+                    <Hash size={11} />
+                    {item.connectionId ?? '—'}
+                  </span>
+                </div>
 
-                      {item.reason && (
-                        <div
-                          style={{
-                            fontSize: '0.78rem',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          {item.reason}
-                        </div>
-                      )}
+                <div className="csp-list-row__cell">
+                  <CustomerSuspensionTypeBadge type={item.suspensionType} />
+                  <span
+                    className="csp-list-row__sub"
+                    title={item.reason || undefined}
+                  >
+                    {item.reason || 'Sin motivo detallado'}
+                  </span>
+                </div>
 
-                      <div
-                        style={{
-                          fontSize: '0.75rem',
-                          color: 'var(--text-secondary)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          borderTop: '1px solid var(--border-color)',
-                          paddingTop: '0.5rem',
-                        }}
-                      >
-                        <span>
-                          <Calendar
-                            size={12}
-                            style={{ verticalAlign: 'middle' }}
-                          />{' '}
-                          {formatSuspensionDate(item.createdAt)}
-                        </span>
-                        <span style={{ fontWeight: 700, color: cfg.color }}>
-                          Ver seguimiento →
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                <div className="csp-list-row__cell">
+                  <CustomerSuspensionStatusBadge status={item.status} />
+                </div>
+
+                <div className="csp-list-row__cell">
+                  <span className="csp-list-row__date">
+                    <Calendar size={12} />
+                    {formatSuspensionDate(item.createdAt)}
+                  </span>
+                </div>
+
+                <div className="csp-list-row__action">
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/suspension-process/requests/${item.requestId}`);
+                    }}
+                    leftIcon={<Eye size={13} />}
+                  >
+                    Ver detalle
+                  </Button>
+                </div>
+              </article>
             )}
-          </div>
-        </section>
+          />
+        </div>
       </div>
     </PageLayout>
   );

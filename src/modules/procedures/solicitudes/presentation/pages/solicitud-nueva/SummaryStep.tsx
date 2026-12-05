@@ -7,6 +7,7 @@ import {
 import type { DocumentosMap } from '@/modules/procedures/transactions/domain/models/DocumentoAdjunto';
 import type { Tramite } from '@/modules/procedures/transactions/domain/models/Tramite';
 import type { SolicitudForm } from './types';
+import { TIPO_ACOMETIDA_LABELS } from '../../components/SolicitudConfig';
 import { GetCountriesRepositoryImpl } from '@/modules/location/infrastructure/repositories/GetCountriesRepositoryImpl';
 import { GetProvincesRepositoryImpl } from '@/modules/location/infrastructure/repositories/GetProvincesRepositoryImpl';
 import { GetCantonRepositoryImpl } from '@/modules/location/infrastructure/repositories/GetCantonRepositoryImpl';
@@ -242,16 +243,21 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
                   barrio: 'Barrio / Sector',
                   calle_principal: 'Calle Principal',
                   calle_secundaria: 'Calle Secundaria',
+                  tipo_acometida: 'Tipo de Acometida',
                   referencia: 'Referencia',
                   tipo_uso: 'Tipo de Uso',
                   diametro_solicitado: 'Diámetro Solicitado',
                   observaciones: 'Observaciones Adicionales'
                 };
                 const label = labelMap[key] || key.replace(/_/g, ' ');
+                const displayValue =
+                  key === 'tipo_acometida'
+                    ? TIPO_ACOMETIDA_LABELS[String(value)] || String(value)
+                    : String(value);
                 return (
                   <div className="summary-card-premium__row" key={key}>
                     <span className="premium-label">{label}:</span>
-                    <strong className="premium-value">{String(value) || 'No especificado'}</strong>
+                    <strong className="premium-value">{displayValue || 'No especificado'}</strong>
                   </div>
                 );
               })}

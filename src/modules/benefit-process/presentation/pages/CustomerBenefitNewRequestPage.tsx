@@ -31,6 +31,7 @@ import {
   CUSTOMER_BENEFIT_TYPE_CONFIG,
   formatBenefitOnlyDate,
 } from '../config/customerBenefitConfig';
+import { CustomerBenefitDocumentUploadCard } from '../components/CustomerBenefitDocumentUploadCard';
 import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
 import '../styles/CustomerBenefitProcess.css';
 
@@ -624,56 +625,24 @@ export const CustomerBenefitNewRequestPage: React.FC = () => {
               </span>
             </div>
             <div className="cbp-card__body cbp-stack">
-              {activeRequirements.map((req) => {
-                const file = filesByDocCode[req.documentTypeCode];
-                return (
-                  <div key={req.requirementId} className="cbp-doc-row">
-                    <div className="cbp-doc-row__info">
-                      <div className="cbp-doc-row__title">
-                        <span>{req.documentTypeName}</span>
-                        {req.isMandatory && (
-                          <span
-                            className="cbp-pill"
-                            style={{
-                              color: '#dc2626',
-                              background: 'rgba(220,38,38,0.12)',
-                            }}
-                          >
-                            Obligatorio
-                          </span>
-                        )}
-                      </div>
-                      <span className="cbp-doc-row__sub">
-                        {req.description}
-                        {req.note ? ` · ${req.note}` : ''}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 4,
-                      }}
-                    >
-                      <input
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={(e) =>
-                          handleFileChange(
-                            req.documentTypeCode,
-                            e.target.files?.[0] ?? null,
-                          )
-                        }
-                      />
-                      {file && (
-                        <span style={{ fontSize: '0.72rem', color: '#059669' }}>
-                          ✓ {file.name}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="cbp-doc-list">
+                {activeRequirements.map((req, index) => (
+                  <CustomerBenefitDocumentUploadCard
+                    key={req.requirementId}
+                    requirement={req}
+                    index={index}
+                    benefitType={benefitType}
+                    file={filesByDocCode[req.documentTypeCode]}
+                    disabled={isSubmitting}
+                    onSelectFile={(file) =>
+                      handleFileChange(req.documentTypeCode, file)
+                    }
+                    onRemoveFile={() =>
+                      handleFileChange(req.documentTypeCode, null)
+                    }
+                  />
+                ))}
+              </div>
 
               <div className="cbp-field">
                 <label className="cbp-field__label">

@@ -4,6 +4,11 @@ import { Button } from '@/shared/presentation/components/Button/Button';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
 import {
+  DocumentUploadCard,
+  type DocumentRequirementItem,
+  type DocumentUploadCardLabels
+} from '@/shared/presentation/components/DocumentUploadCard';
+import {
   AlertTriangle,
   CreditCard,
   FileText,
@@ -13,8 +18,19 @@ import type { OwnerDocumentResponseDto } from '../../domain/dto/owner-process.dt
 import { useCustomerOwnerProcessContext } from '../context/CustomerOwnerProcessContext';
 import { extractOwnerProcessErrorMessage } from '../../infrastructure/mappers/owner-process-error.helper';
 
-const MAX_RECEIPT_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_RECEIPT_EXTENSIONS = new Set(['pdf', 'jpg', 'jpeg', 'png']);
+const RECEIPT_UPLOAD_REQUIREMENT: DocumentRequirementItem = {
+  id: 'payment-receipt',
+  title: 'Archivo del Comprobante de Pago',
+  description:
+    'Foto o PDF legible de su comprobante de depósito, transferencia o pago en ventanilla.',
+  isMandatory: true,
+  allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+  maxSizeMb: 5
+};
+
+const RECEIPT_UPLOAD_LABELS: DocumentUploadCardLabels = {
+  uploadCta: 'Subir comprobante'
+};
 
 interface CustomerPaymentReceiptUploadModalProps {
   isOpen: boolean;
@@ -54,27 +70,6 @@ export const CustomerPaymentReceiptUploadModal: React.FC<
   }, [isOpen, defaultPaymentReference]);
 
   const handleSelectFile = (selected: File | null) => {
-    if (!selected) {
-      setFile(null);
-      return;
-    }
-    const ext = selected.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!ALLOWED_RECEIPT_EXTENSIONS.has(ext)) {
-      MessageToastCustom(
-        'warning',
-        'Formato no permitido. Suba su comprobante en formato PDF, JPG, JPEG o PNG.',
-        'Formato inválido',
-      );
-      return;
-    }
-    if (selected.size > MAX_RECEIPT_SIZE_BYTES) {
-      MessageToastCustom(
-        'warning',
-        `El archivo "${selected.name}" supera el límite máximo permitido de 5 MB.`,
-        'Tamaño excedido',
-      );
-      return;
-    }
     setFile(selected);
   };
 
@@ -154,35 +149,16 @@ export const CustomerPaymentReceiptUploadModal: React.FC<
           </div>
         </div>
 
-        <div>
-          <label className="cop-field-label">
-            Archivo del Comprobante de Pago *
-          </label>
-          <div className="cop-search-row">
-            <label className="cop-file-drop">
-              <Upload size={15} />
-              <span>
-                {file
-                  ? `Listo: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`
-                  : 'Seleccionar comprobante desde su dispositivo'}
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => handleSelectFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-            {file && (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => setFile(null)}
-              >
-                Quitar
-              </Button>
-            )}
-          </div>
-        </div>
+        <DocumentUploadCard
+          requirement={RECEIPT_UPLOAD_REQUIREMENT}
+          index={0}
+          accent="amber"
+          file={file}
+          disabled={isSubmitting}
+          labels={RECEIPT_UPLOAD_LABELS}
+          onSelectFile={(selected) => handleSelectFile(selected)}
+          onRemoveFile={() => handleSelectFile(null)}
+        />
 
         <Input
           label="Número de Referencia / Depósito (opcional)"

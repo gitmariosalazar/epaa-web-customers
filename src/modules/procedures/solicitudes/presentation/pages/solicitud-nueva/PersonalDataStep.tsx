@@ -1,6 +1,7 @@
 import React from 'react';
-import { Droplets, Mail, Phone, User } from 'lucide-react';
+import { Droplets, Mail, MapPin, Phone, User } from 'lucide-react';
 import { FaUserCheck } from 'react-icons/fa';
+import { Card } from '@/shared/presentation/components/Card/Card';
 import { LocationSelector } from '@/shared/presentation/components/Input/LocationSelector';
 import { DynamicFormResolver } from '../../components/forms/DynamicFormResolver';
 import type { Tramite } from '@/modules/procedures/transactions/domain/models/Tramite';
@@ -110,56 +111,83 @@ export const PersonalDataStep: React.FC<PersonalDataStepProps> = ({
         </div>
       </div>
 
-      <div
-        className="solicitud-form-section__header"
-        style={{ marginTop: 'var(--spacing-lg)' }}
+      <Card
+        className="solicitud-detalles-card"
+        icon={<Droplets size={18} />}
+        title="Detalles Generales"
+        subtitle={
+          tramite?.nombre
+            ? `Especificaciones técnicas y ubicación para ${tramite.nombre}`
+            : 'Complete la ubicación del predio y los detalles técnicos de la solicitud'
+        }
+        extra={
+          <span className="solicitud-detalles-card__badge">
+            <span className="solicitud-detalles-card__badge-dot" />
+            Datos del Trámite
+          </span>
+        }
       >
-        <Droplets size={20} />
-        <h3>Detalles Generales</h3>
-      </div>
+        <div className="solicitud-detalles-card__body">
+          {isLocationTramite(tramite?.categoria) && (
+            <div className="solicitud-detalles-card__subsection">
+              <div className="solicitud-detalles-card__subhead">
+                <span className="solicitud-detalles-card__subicon">
+                  <MapPin size={15} />
+                </span>
+                <div className="solicitud-detalles-card__subtitles">
+                  <h4 className="solicitud-detalles-card__subtitle">
+                    Ubicación del Predio
+                  </h4>
+                  <span className="solicitud-detalles-card__subhint">
+                    Indique la jurisdicción territorial donde se prestará el
+                    servicio
+                  </span>
+                </div>
+              </div>
 
-      {isLocationTramite(tramite?.categoria) && (
-        <>
-          <div
-            className="solicitud-form-section__header"
-            style={{ marginTop: 'var(--spacing-lg)' }}
-          >
-            <h3>Ubicación del Predio</h3>
-          </div>
-          <div className="solicitud-location-wrapper">
-            <LocationSelector
-              countryId={form.detalles?.countryId || 'ECU'}
-              provinceId={form.detalles?.provinceId || ''}
-              cantonId={form.detalles?.cantonId || ''}
-              parishId={form.detalles?.parishId || ''}
-              size='small'
-              onLocationChange={(location) =>
-                onDetallesChange({
-                  ...form.detalles,
-                  countryId: location.countryId,
-                  provinceId: location.provinceId,
-                  cantonId: location.cantonId,
-                  parishId: location.parishId
-                })
-              }
-            />
-            {(errors?.provinceId || errors?.cantonId || errors?.parishId) && (
-              <span className="input__error" style={{ display: 'block', marginTop: '4px' }}>
-                {errors.provinceId || errors.cantonId || errors.parishId}
-              </span>
-            )}
-          </div>
-        </>
-      )}
+              <div className="solicitud-location-wrapper">
+                <LocationSelector
+                  countryId={form.detalles?.countryId || 'ECU'}
+                  provinceId={form.detalles?.provinceId || ''}
+                  cantonId={form.detalles?.cantonId || ''}
+                  parishId={form.detalles?.parishId || ''}
+                  size="small"
+                  onLocationChange={(location) =>
+                    onDetallesChange({
+                      ...form.detalles,
+                      countryId: location.countryId,
+                      provinceId: location.provinceId,
+                      cantonId: location.cantonId,
+                      parishId: location.parishId
+                    })
+                  }
+                />
+                {(errors?.provinceId ||
+                  errors?.cantonId ||
+                  errors?.parishId) && (
+                  <span
+                    className="input__error"
+                    style={{ display: 'block', marginTop: '4px' }}
+                  >
+                    {errors.provinceId || errors.cantonId || errors.parishId}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
-      {tramite && (
-        <DynamicFormResolver
-          categoria={tramite.categoria}
-          data={form.detalles}
-          onChange={(newDetalles) => onDetallesChange(newDetalles)}
-          errors={errors}
-        />
-      )}
+          {tramite && (
+            <div className="solicitud-detalles-card__dynamic">
+              <DynamicFormResolver
+                categoria={tramite.categoria}
+                data={form.detalles}
+                onChange={(newDetalles) => onDetallesChange(newDetalles)}
+                errors={errors}
+              />
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 };

@@ -30,14 +30,14 @@ import {
 import type { DocumentosMap } from '@/modules/procedures/transactions/domain/models/DocumentoAdjunto';
 import '../styles/SolicitudNuevaPage.css';
 import { useAuth } from '@/shared/presentation/context/AuthContext';
-import { apiClient } from '@/shared/infrastructure/api/client/ApiClient';
+import { useSolicitudesContext } from '../context/SolicitudesContext';
 import { DocumentsStep } from './solicitud-nueva/DocumentsStep';
 import { PersonalDataStep } from './solicitud-nueva/PersonalDataStep';
 import { SolicitudSuccess } from './solicitud-nueva/SolicitudSuccess';
 import { StepIndicator } from './solicitud-nueva/StepIndicator';
 import { SummaryStep } from './solicitud-nueva/SummaryStep';
 import { DEFAULT_TRAMITE_ID, INITIAL_FORM, STEPS } from './solicitud-nueva/constants';
-import { buildSolicitudFormData } from './solicitud-nueva/helpers';
+import { buildSubmitSolicitudWithDocumentsDto } from './solicitud-nueva/helpers';
 import type { SolicitudForm } from './solicitud-nueva/types';
 import { useSolicitudFormSetup } from './solicitud-nueva/useSolicitudFormSetup';
 import { ValidateSolicitudStepUseCase } from '@/modules/procedures/solicitudes/application/usecases/ValidateSolicitudStepUseCase';
@@ -69,6 +69,7 @@ export const SolicitudNuevaPage: React.FC = () => {
   const validateStepUseCase = React.useMemo(() => new ValidateSolicitudStepUseCase(), []);
 
   const { user: authUser } = useAuth();
+  const { submitSolicitudWithDocuments } = useSolicitudesContext();
   useSolicitudFormSetup(form, setForm, authUser, tramite);
 
   const handlePrevStep = useCallback(() => {
@@ -116,37 +117,27 @@ export const SolicitudNuevaPage: React.FC = () => {
     if (!tramite) return;
     setIsSubmitting(true);
     try {
-      const formData = buildSolicitudFormData({
+      const dto = buildSubmitSolicitudWithDocumentsDto({
         form,
         tramite,
         userId: authUser?.userId,
         documentos
       });
 
-      // Send the request using apiClient
-      const response = await apiClient.post<any>(
-        '/requests/submit-with-documents',
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        }
-      );
-
-      // response.data contains the ApiResponse structure from client-gateway
-      const apiResponse = response.data as any;
-      if (apiResponse && apiResponse.data) {
-        const solicitudId = apiResponse.data.solicitudId;
-        const solicitudNumero = apiResponse.data.solicitudNumero || (solicitudId ? `SOL-${solicitudId.slice(0, 8).toUpperCase()}` : null);
-        setCreatedSolicitudId(solicitudId);
-        setCreatedRequestNumber(solicitudNumero);
+      const result = await submitSolicitudWithDocuments(dto);
+      if (result.solicitudId || result.solicitudNumero) {
+        setCreatedSolicitudId(result.solicitudId);
+        setCreatedRequestNumber(result.solicitudNumero);
       }
 
       setSubmitted(true);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error al enviar la solicitud:', error);
-      alert(error.message || 'Error al enviar la solicitud. Intente de nuevo.');
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Error al enviar la solicitud. Intente de nuevo.';
+      alert(errorMessage || 'Error al enviar la solicitud. Intente de nuevo.');
     } finally {
       setIsSubmitting(false);
     }

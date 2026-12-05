@@ -3,13 +3,30 @@ import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+import {
+  DocumentUploadCard,
+  type DocumentRequirementItem,
+  type DocumentUploadCardLabels
+} from '@/shared/presentation/components/DocumentUploadCard';
 import { AlertTriangle, CreditCard, FileText, Upload } from 'lucide-react';
 import type { SuspensionDocumentResponseDto } from '../../domain/dto/suspension-process.dto';
 import { useCustomerSuspensionProcessContext } from '../context/CustomerSuspensionProcessContext';
 import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED_EXTS = new Set(['pdf', 'jpg', 'jpeg', 'png']);
+const SUSPENSION_RECEIPT_REQUIREMENT: DocumentRequirementItem = {
+  id: 'suspension-payment-receipt',
+  title: 'Comprobante de Pago de Tasa ($25.00)',
+  description:
+    'Foto o PDF legible del comprobante de pago de la tasa administrativa de suspensión.',
+  isMandatory: true,
+  cost: 25,
+  allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+  maxSizeMb: 5,
+};
+
+const SUSPENSION_RECEIPT_LABELS: DocumentUploadCardLabels = {
+  uploadCta: 'Subir comprobante',
+};
 
 interface CustomerSuspensionPaymentReceiptModalProps {
   isOpen: boolean;
@@ -48,27 +65,6 @@ export const CustomerSuspensionPaymentReceiptModal: React.FC<
   }, [isOpen, defaultPaymentReference]);
 
   const handleSelectFile = (selected: File | null) => {
-    if (!selected) {
-      setFile(null);
-      return;
-    }
-    const ext = selected.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!ALLOWED_EXTS.has(ext)) {
-      MessageToastCustom(
-        'warning',
-        'Adjunte su comprobante en formato PDF, JPG, JPEG o PNG.',
-        'Formato inválido',
-      );
-      return;
-    }
-    if (selected.size > MAX_BYTES) {
-      MessageToastCustom(
-        'warning',
-        'El comprobante supera el límite máximo de 5 MB.',
-        'Tamaño excedido',
-      );
-      return;
-    }
     setFile(selected);
   };
 
@@ -133,26 +129,16 @@ export const CustomerSuspensionPaymentReceiptModal: React.FC<
           </div>
         </div>
 
-        <div className="csp-search-row">
-          <label className="csp-file-drop">
-            <Upload size={15} />
-            <span>
-              {file
-                ? `Listo: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`
-                : 'Seleccionar comprobante desde su dispositivo'}
-            </span>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(e) => handleSelectFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
-          {file && (
-            <Button size="xs" variant="outline" onClick={() => setFile(null)}>
-              Quitar
-            </Button>
-          )}
-        </div>
+        <DocumentUploadCard
+          requirement={SUSPENSION_RECEIPT_REQUIREMENT}
+          index={0}
+          accent="red"
+          file={file}
+          disabled={isSubmitting}
+          labels={SUSPENSION_RECEIPT_LABELS}
+          onSelectFile={(selected) => handleSelectFile(selected)}
+          onRemoveFile={() => handleSelectFile(null)}
+        />
 
         <Input
           label="N° Comprobante / Depósito (opcional)"

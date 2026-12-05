@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import type {
+  SubmitSolicitudWithDocumentsRequestDto,
+  SubmitSolicitudWithDocumentsResult
+} from '../../domain/dto/solicitud-request.dto';
 import type { DashboardKpisResponse, Solicitud } from '../../domain/models/Solicitud';
 import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
 import { GetExpedientesByClienteUseCase } from '../../application/usecases/GetExpedientesByClienteUseCase';
+import { SubmitSolicitudWithDocumentsUseCase } from '../../application/usecases/SubmitSolicitudWithDocumentsUseCase';
 import { useAuth } from '@/shared/presentation/context/AuthContext';
 import { GetDashboardKpisByClienteIdUseCase } from '../../application/usecases/GetDashboardKpisByClienteIdUseCase';
 
@@ -13,6 +18,9 @@ interface SolicitudesContextType {
   error: string | null;
   loadSolicitudes: (clienteId: string) => Promise<void>;
   loadKpis: (clienteId: string) => Promise<void>;
+  submitSolicitudWithDocuments: (
+    dto: SubmitSolicitudWithDocumentsRequestDto
+  ) => Promise<SubmitSolicitudWithDocumentsResult>;
   refresh: () => Promise<void>;
 }
 
@@ -34,6 +42,20 @@ export const SolicitudesProvider: React.FC<{ children: ReactNode }> = ({ childre
   const getDashboardKpisByClienteIdUseCase = useMemo(
     () => new GetDashboardKpisByClienteIdUseCase(repository),
     [repository]
+  );
+
+  const submitSolicitudWithDocumentsUseCase = useMemo(
+    () => new SubmitSolicitudWithDocumentsUseCase(repository),
+    [repository]
+  );
+
+  const submitSolicitudWithDocuments = useCallback(
+    async (
+      dto: SubmitSolicitudWithDocumentsRequestDto
+    ): Promise<SubmitSolicitudWithDocumentsResult> => {
+      return submitSolicitudWithDocumentsUseCase.execute(dto);
+    },
+    [submitSolicitudWithDocumentsUseCase]
   );
 
   const loadSolicitudes = useCallback(
@@ -97,9 +119,19 @@ export const SolicitudesProvider: React.FC<{ children: ReactNode }> = ({ childre
       error,
       loadSolicitudes,
       loadKpis,
+      submitSolicitudWithDocuments,
       refresh
     }),
-    [solicitudes, kpis, isLoading, error, loadSolicitudes, loadKpis, refresh]
+    [
+      solicitudes,
+      kpis,
+      isLoading,
+      error,
+      loadSolicitudes,
+      loadKpis,
+      submitSolicitudWithDocuments,
+      refresh
+    ]
   );
 
   return (

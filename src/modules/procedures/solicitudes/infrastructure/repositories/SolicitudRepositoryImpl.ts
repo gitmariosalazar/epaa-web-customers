@@ -1,23 +1,23 @@
 import type {
+  SubmitSolicitudWithDocumentsRequestDto,
+  SubmitSolicitudWithDocumentsResponseDto
+} from '../../domain/dto/solicitud-request.dto';
+import type {
   DashboardKpisResponse,
+  DocumentoAdjuntoResponse,
   RequestDetailByClientResponse,
   Solicitud,
   TrackingSolicitudResponse,
   SolicitudOrdenTrabajoResponse
 } from '../../domain/models/Solicitud';
 import type { SolicitudRepository } from '../../domain/repositories/SolicitudRepository';
+import { mapSolicitudWithDocumentsDtoToFormData } from '../mappers/solicitud-submission.mapper';
 import { apiClient } from '@/shared/infrastructure/api/client/ApiClient';
 import type { HttpClientInterface } from '@/shared/infrastructure/api/interfaces/HttpClientInterface';
 import type { ApiResponse } from '@/shared/infrastructure/api/response/ApiResponse';
 
 // ─── API DTO definitions ──────────────────────────────────────────────────────
-export interface DocumentoAdjuntoResponse {
-  id: string;
-  tipodocumento: string;
-  url: string;
-  estadoValidacion: string;
-  observacion: string | null;
-}
+export type { DocumentoAdjuntoResponse };
 
 export interface ExpedienteResponse {
   solicitudId: string;
@@ -269,6 +269,22 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
       console.error('Error in submitCorrections:', error);
       return false;
     }
+  }
+
+  async submitSolicitudWithDocuments(
+    dto: SubmitSolicitudWithDocumentsRequestDto
+  ): Promise<SubmitSolicitudWithDocumentsResponseDto | null> {
+    const formData = mapSolicitudWithDocumentsDtoToFormData(dto);
+
+    const response = await this.client.post<
+      ApiResponse<SubmitSolicitudWithDocumentsResponseDto>
+    >('/requests/submit-with-documents', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+
+    return response.data?.data ?? null;
   }
 
   async getDashboardKpisByClienteId(

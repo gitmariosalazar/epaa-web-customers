@@ -136,14 +136,6 @@ export interface HistorialTrackingEntry {
   comentario: string | null;
 }
 
-export interface DocumentoAdjuntoResponse {
-  id: string;
-  tipodocumento: string;
-  url: string;
-  estadoValidacion: string;
-  observacion: string | null;
-}
-
 export interface PhoneResponse {
   telefonoId: number;
   numero: string;
