@@ -1,10 +1,15 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import type {
   Connection,
   ConnectionAndPropertyResponse,
   Rate
 } from '../../domain/models/Connection';
-import { ACTIVE_STATES } from '../../domain/models/ConnectionState';
+import {
+  applyConnectionLocalFilters,
+  belongsToClient,
+  type ConnectionSortConfig,
+  type ConnectionSortDirection
+} from '../../domain/services/ConnectionFilterService';
 
 import { useConnectionsContext } from '../context/ConnectionContext';
 import type {
@@ -31,129 +36,12 @@ export type ClientMutationRequest =
 // ── Tab type (Open/Closed: add tabs here without touching logic) ─────────────
 export type ConnectionTab = 'all' | 'sector' | 'client' | 'cadastral';
 
-export type SortDirection = 'asc' | 'desc';
+export type SortDirection = ConnectionSortDirection;
 
-export interface SortConfig {
-  key: string;
-  direction: SortDirection;
-}
+export type SortConfig = ConnectionSortConfig;
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const LIMIT_SIZE = 1000;
-
-function belongsToClient(
-  connectionClientId: string | null | undefined,
-  loggedClientId: string | null | undefined
-): boolean {
-  const normalizedOwner = (connectionClientId ?? '').trim();
-  const normalizedUser = (loggedClientId ?? '').trim();
-  return normalizedUser.length > 0 && normalizedOwner === normalizedUser;
-}
-
-// ── Generic helpers ───────────────────────────────────────────────────────────
-function applySortConfig<T>(data: T[], sortConfig: SortConfig | null): T[] {
-  if (!sortConfig) return data;
-  const key = sortConfig.key as keyof T;
-  return [...data].sort((a: T, b: T) => {
-    let aVal: any = a[key];
-    let bVal: any = b[key];
-    // Si ambos son numéricos (o strings que representan números), comparar como número
-    if (!isNaN(Number(aVal)) && !isNaN(Number(bVal))) {
-      aVal = Number(aVal);
-      bVal = Number(bVal);
-    }
-    if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
-    if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
-    return 0;
-  });
-}
-
-function applyLocalFilters(
-  data: any[],
-  searchQuery: string,
-  searchField: string,
-  selectedStatus: string,
-  selectedSewerage: string,
-  selectedIncidents: string,
-  selectedCoordinates: string,
-  sortConfig: SortConfig | null
-): any[] {
-  let result = data;
-
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase().trim();
-
-    if (searchField === 'all') {
-      result = result.filter((item) => {
-        return (
-          (item.connectionId ?? '').toLowerCase().includes(q) ||
-          (item.connectionMeterNumber ?? '').toLowerCase().includes(q) ||
-          (item.connectionCadastralKey ?? '').toLowerCase().includes(q) ||
-          (item.connectionAddress ?? '').toLowerCase().includes(q) ||
-          (item.connectionContractNumber ?? '').toLowerCase().includes(q) ||
-          (item.clientId ?? '').toLowerCase().includes(q) ||
-          (item.connectionRateName ?? '').toLowerCase().includes(q) ||
-          (item.connectionReference ?? '').toLowerCase().includes(q) ||
-          (item.connectionSector?.toString() ?? '').toLowerCase().includes(q) ||
-          (item.connectionAccount?.toString() ?? '').toLowerCase().includes(q)
-        );
-      });
-    } else {
-      result = result.filter((item) => {
-        const key = searchField as keyof Connection;
-        const value = item[key]?.toString().toLowerCase().trim() ?? '';
-        return value.includes(q);
-      });
-    }
-  }
-
-  // Filtro de Estatus
-  if (selectedStatus !== '') {
-    if (selectedStatus === 'active') {
-      // "Activo" → solo conexiones cuyo estado sea ACTIVA
-      result = result.filter((item) =>
-        ACTIVE_STATES.has(item.connectionStatus)
-      );
-    } else {
-      // "Inactivo" → todo lo que NO sea ACTIVA
-      result = result.filter(
-        (item) => !ACTIVE_STATES.has(item.connectionStatus)
-      );
-    }
-  }
-
-  // Filtro de Alcantarillado
-  if (selectedSewerage !== '') {
-    const sewerageFilter = selectedSewerage === 'yes';
-    result = result.filter(
-      (item) => item.connectionSewerage === sewerageFilter
-    );
-  }
-
-  // Filtro de Incidentes
-  // NOTA: PostgreSQL COUNT retorna bigint → el driver lo serializa como string.
-  // Usamos Number() para evitar que "0" === 0 sea false (strict equality).
-  if (selectedIncidents === 'with') {
-    result = result.filter((item) => Number(item.incidents ?? 0) > 0);
-  } else if (selectedIncidents === 'without') {
-    result = result.filter((item) => Number(item.incidents ?? 0) === 0);
-  }
-
-  // Filtro de Coordenadas
-  if (selectedCoordinates !== '') {
-    const hasCoordsFilter = selectedCoordinates === 'yes';
-    result = result.filter((item) => {
-      // Tiene coordenadas si el string de coordinates no está vacío o nulo
-      const hasCoords =
-        (item.connectionCoordinates && item.connectionCoordinates !== '') ||
-        (item.latitude !== undefined && item.longitude !== undefined);
-
-      return hasCoordsFilter ? !!hasCoords : !hasCoords;
-    });
-  }
-
-  return applySortConfig(result, sortConfig);
-}
 
 // ── ViewModel Hook ────────────────────────────────────────────────────────────
 export const useConnectionsViewModel = () => {
@@ -177,10 +65,11 @@ export const useConnectionsViewModel = () => {
   // ── 1. LIST STATE ──
   const [connections, setConnections] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ConnectionTab>('all');
   const [offset, setOffset] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
 
   // Search/Filter inputs for fetching
   const [sectorInput, setSectorInput] = useState('');
@@ -334,7 +223,7 @@ export const useConnectionsViewModel = () => {
         }
 
         const enhancedResults = chunk.map((conn) => {
-          if (!conn.connectionCoordinates) {
+          if (conn.connectionCoordinates) {
             const decoded = decodeEWKBPoint(conn.connectionCoordinates);
             if (decoded) {
               return { ...conn, latitude: decoded.lat, longitude: decoded.lng };
@@ -346,6 +235,7 @@ export const useConnectionsViewModel = () => {
         setConnections((prev) =>
           append ? [...prev, ...enhancedResults] : enhancedResults
         );
+        setHasFetched(true);
         setHasMore(rawFetchedCount >= LIMIT_SIZE);
         return enhancedResults;
       } catch (err: unknown) {
@@ -401,6 +291,10 @@ export const useConnectionsViewModel = () => {
     setIsLoading(true);
     setError(null);
     try {
+      // Load rates lazily only when the edit wizard is actually opened
+      if (rates.length === 0) {
+        await loadRates();
+      }
       // 1. Fetch full data (including client and property)
       const fullData =
         await findConnectionWithPropertyByCadastralKeyUseCase.execute(
@@ -885,14 +779,16 @@ export const useConnectionsViewModel = () => {
   // ── 5. DERIVED STATE / FILTERING ──────────────────────────────────────────
   const filteredConnections = useMemo(
     () =>
-      applyLocalFilters(
+      applyConnectionLocalFilters(
         connections,
-        searchQuery,
-        searchField,
-        selectedStatus,
-        selectedSewerage,
-        selectedIncidents,
-        selectedCoordinates,
+        {
+          searchQuery,
+          searchField,
+          selectedStatus,
+          selectedSewerage,
+          selectedIncidents,
+          selectedCoordinates
+        },
         sortConfig
       ),
     [
@@ -936,14 +832,12 @@ export const useConnectionsViewModel = () => {
     setSortConfig({ key, direction });
   };
 
-  // ── 6. INITIALIZATION ──
-  useEffect(() => {
-    loadRates();
-  }, [loadRates]);
+  // Rates are loaded lazily only when opening the edit/create wizard (not on mount)
 
   return {
     state: {
       isLoading,
+      hasFetched,
       error,
       activeTab,
       sectorInput,

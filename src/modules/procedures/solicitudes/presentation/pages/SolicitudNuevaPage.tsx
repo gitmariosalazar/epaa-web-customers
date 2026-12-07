@@ -41,18 +41,21 @@ import { buildSubmitSolicitudWithDocumentsDto } from './solicitud-nueva/helpers'
 import type { SolicitudForm } from './solicitud-nueva/types';
 import { useSolicitudFormSetup } from './solicitud-nueva/useSolicitudFormSetup';
 import { ValidateSolicitudStepUseCase } from '@/modules/procedures/solicitudes/application/usecases/ValidateSolicitudStepUseCase';
+import { APP_ROUTES } from '@/shared/domain/constants/AppRoutes';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { useTramiteById } from '@/modules/procedures/transactions/presentation/context/TramitesContext';
 
 // ── Main page ────────────────────────────────────────────────
 export const SolicitudNuevaPage: React.FC = () => {
-  // OCP: tramiteId from URL — new tramite types need zero changes here
-  const { tramiteId = DEFAULT_TRAMITE_ID } = useParams<{
+  // OCP: tramiteId / procedureId from URL — new tramite types need zero changes here
+  const { tramiteId, procedureId } = useParams<{
     tramiteId?: string;
+    procedureId?: string;
   }>();
+  const resolvedTramiteId = tramiteId ?? procedureId ?? DEFAULT_TRAMITE_ID;
   const navigate = useNavigate();
 
-  const { tramite, isLoading: tramiteLoading } = useTramiteById(tramiteId);
+  const { tramite, isLoading: tramiteLoading } = useTramiteById(resolvedTramiteId);
 
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<SolicitudForm>(INITIAL_FORM);
@@ -177,7 +180,7 @@ export const SolicitudNuevaPage: React.FC = () => {
         createdSolicitudId={createdSolicitudId}
         requestNumber={createdRequestNumber}
         onGoDetail={() => navigate(`/solicitudes/${createdSolicitudId}`)}
-        onGoToTramites={() => navigate('/tramites')}
+        onGoToTramites={() => navigate(APP_ROUTES.PROCEDURES.ROOT)}
         onCreateAnother={() => {
           setSubmitted(false);
           setStep(1);

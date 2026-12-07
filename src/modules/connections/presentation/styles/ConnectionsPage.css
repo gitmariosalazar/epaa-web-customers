@@ -14,6 +14,45 @@
   }
 }
 
+/* ── Isolated Tab Panel (sticky filters + internal scrollable body) ─────────── */
+.connections-page .epaa-page-layout__body {
+  overflow: hidden;
+}
+
+.connections-map-page .map-feature-container {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.connections-tab-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  gap: 0.3rem;
+  overflow: hidden;
+}
+
+.connections-tab-panel__filters {
+  flex-shrink: 0;
+  z-index: 40;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.connections-tab-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
 /* ── Content area (table fills remaining space) ──────────────────────────────── */
 .connections-page-content {
   flex: 1;

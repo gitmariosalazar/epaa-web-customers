@@ -7,6 +7,7 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
+import { APP_ROUTES } from '@/shared/domain/constants/AppRoutes';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import {
   Droplets,
@@ -51,7 +52,7 @@ export const TramiteDetailPage: React.FC = () => {
         <div className="tramites-empty">
           <AlertCircle size={48} style={{ opacity: 0.3 }} />
           <p>Trámite no encontrado</p>
-          <Button variant="primary" onClick={() => navigate('/tramites')}>
+          <Button variant="primary" onClick={() => navigate(APP_ROUTES.PROCEDURES.ROOT)}>
             Volver al Catálogo
           </Button>
         </div>
@@ -242,7 +243,7 @@ export const TramiteDetailPage: React.FC = () => {
                 fullWidth
                 size="sm"
                 rightIcon={<ArrowRight size={18} />}
-                onClick={() => navigate(`/solicitudes/nueva/${tramite.id}`)}
+                onClick={() => navigate(APP_ROUTES.REQUESTS.NEW_WITH_ID(tramite.id))}
               >
                 Iniciar Solicitud
               </Button>
@@ -250,7 +251,7 @@ export const TramiteDetailPage: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 fullWidth
-                onClick={() => navigate('/tramites')}
+                onClick={() => navigate(APP_ROUTES.PROCEDURES.ROOT)}
               >
                 Ver otros trámites
               </Button>

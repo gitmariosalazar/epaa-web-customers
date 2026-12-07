@@ -23,6 +23,8 @@ import { IncidentProvider } from './modules/incidents/presentation/context/Incid
 import { ReadingsProvider } from './modules/readings/presentation/context/ReadingsContext';
 import { PaymentsProvider } from './modules/accounting/presentation/context/payments/PaymentsContext';
 import { TramitesProvider } from './modules/procedures/transactions/presentation/context/TramitesContext';
+import { WorkOrdersProvider } from './modules/work-orders/presentation/context/WorkOrdersContext';
+import { ParamRedirect } from '@/shared/presentation/components/routing/ParamRedirect';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
 import { VersionChecker } from '@/shared/presentation/components/VersionChecker/VersionChecker';
 import { lazyNamed } from '@/shared/utils/lazyNamed';
@@ -39,6 +41,10 @@ const UnAuthorizedPage = lazy(
 const SettingsPage = lazy(
   () => import('./shared/presentation/pages/settings/SettingsPage'),
 );
+const NotFoundPage = lazyNamed(
+  () => import('@/shared/presentation/pages/not-found/NotFoundPage'),
+  'NotFoundPage',
+);
 
 // Dashboard
 const DashboardHome = lazyNamed(
@@ -46,20 +52,72 @@ const DashboardHome = lazyNamed(
   'DashboardHome',
 );
 
-// Profile & Notifications
+// Profile, Security & Notifications
 const ProfilePage = lazyNamed(
   () => import('@/modules/settings/presentation/pages/profile/ProfilePage'),
   'ProfilePage',
+);
+const UsersManagementPage = lazyNamed(
+  () => import('@/modules/settings/presentation/pages/users/UsersManagementPage'),
+  'UsersManagementPage',
+);
+const RolesManagementPage = lazyNamed(
+  () => import('@/modules/settings/presentation/pages/roles/RolesManagementPage'),
+  'RolesManagementPage',
 );
 const NotificationsPage = lazyNamed(
   () => import('@/modules/notifications/presentation/pages/NotificationsPage'),
   'NotificationsPage',
 );
 
+// Documents Module
+const DocumentsListPage = lazyNamed(
+  () => import('@/modules/documents/presentation/pages/DocumentsListPage'),
+  'DocumentsListPage',
+);
+const DocumentsUploadPage = lazyNamed(
+  () => import('@/modules/documents/presentation/pages/DocumentsUploadPage'),
+  'DocumentsUploadPage',
+);
+
+// Work Orders Module
+const AllWorkOrdersListPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/AllWorkOrdersListPage'),
+  'AllWorkOrdersListPage',
+);
+const WorkOrdersListPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrdersListPage'),
+  'WorkOrdersListPage',
+);
+const WorkOrderSearchPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrderSearchPage'),
+  'WorkOrderSearchPage',
+);
+const WorkOrdersProcessPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrdersProcessPage'),
+  'WorkOrdersProcessPage',
+);
+const WorkOrderCreatePage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrderCreatePage'),
+  'WorkOrderCreatePage',
+);
+const WorkOrderDetailPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrderDetailPage'),
+  'WorkOrderDetailPage',
+);
+const WorkOrderTrackingPage = lazyNamed(
+  () => import('@/modules/work-orders/presentation/pages/WorkOrderTrackingPage'),
+  'WorkOrderTrackingPage',
+);
+
 // Connections & Incidents
 const ConnectionsPage = lazyNamed(
   () => import('./modules/connections/presentation/pages/ConnectionsPage'),
   'ConnectionsPage',
+);
+const ConnectionsMapPage = lazyNamed(
+  () => import('./modules/connections/presentation/pages/ConnectionsMapPage'),
+  'ConnectionsMapPage',
 );
 const ConnectionsDashboardPage = lazyNamed(
   () =>
@@ -281,6 +339,15 @@ function App() {
                       <Route index element={<TramitesCatalogPage />} />
                       <Route path=":id" element={<TramiteDetailPage />} />
                     </Route>
+                    {/* Legacy aliases for /tramites */}
+                    <Route
+                      path="/tramites"
+                      element={<Navigate to="/procedures" replace />}
+                    />
+                    <Route
+                      path="/tramites/:id"
+                      element={<ParamRedirect to="/procedures/:id" replace />}
+                    />
 
                     {/* ── Módulos independientes por trámite ── */}
                     <Route
@@ -352,6 +419,7 @@ function App() {
                               path="history"
                               element={<CustomerOwnerHistoryPage />}
                             />
+                            <Route path="*" element={<NotFoundPage />} />
                           </Routes>
                         </CustomerOwnerProcessProvider>
                       }
@@ -385,6 +453,7 @@ function App() {
                               path="history"
                               element={<CustomerSuspensionHistoryPage />}
                             />
+                            <Route path="*" element={<NotFoundPage />} />
                           </Routes>
                         </CustomerSuspensionProcessProvider>
                       }
@@ -418,6 +487,7 @@ function App() {
                               path="history"
                               element={<CustomerBenefitHistoryPage />}
                             />
+                            <Route path="*" element={<NotFoundPage />} />
                           </Routes>
                         </CustomerBenefitProcessProvider>
                       }
@@ -441,7 +511,10 @@ function App() {
                     <Route
                       path="/solicitudes/nueva/:procedureId"
                       element={
-                        <Navigate to="/requests/new/:procedureId" replace />
+                        <ParamRedirect
+                          to="/requests/new/:procedureId"
+                          replace
+                        />
                       }
                     />
                     <Route
@@ -523,7 +596,52 @@ function App() {
                       element={<SolicitudesListPage filter="rechazada" />}
                     />
 
-                    {/* ── Perfil & Configuración ── */}
+                    {/* ── Documentos ── */}
+                    <Route path="/documents/*" element={
+                      <Routes>
+                        <Route index element={<Navigate to="/documents/list" replace />} />
+                        <Route path="list" element={<DocumentsListPage />} />
+                        <Route path="upload" element={<DocumentsUploadPage />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                      </Routes>
+                    } />
+
+                    {/* ── Órdenes de Trabajo ── */}
+                    <Route
+                      path="/ordenes-trabajo"
+                      element={<Navigate to="/work-orders/list" replace />}
+                    />
+                    <Route
+                      path="/work-orders/*"
+                      element={
+                        <WorkOrdersProvider>
+                          <Routes>
+                            <Route
+                              index
+                              element={<Navigate to="/work-orders/list" replace />}
+                            />
+                            <Route path="list" element={<AllWorkOrdersListPage />} />
+                            <Route path="by-request" element={<WorkOrdersListPage />} />
+                            <Route path="search" element={<WorkOrderSearchPage />} />
+                            <Route path="process" element={<WorkOrdersProcessPage />} />
+                            <Route path="create" element={<WorkOrderCreatePage />} />
+                            <Route
+                              path="tracking/:codigoOrden"
+                              element={<WorkOrderTrackingPage />}
+                            />
+                            <Route
+                              path=":codigoOrden"
+                              element={<WorkOrderDetailPage />}
+                            />
+                            <Route path="*" element={<NotFoundPage />} />
+                          </Routes>
+                        </WorkOrdersProvider>
+                      }
+                    />
+
+                    {/* ── Seguridad, Perfil & Configuración ── */}
+                    <Route path="/users" element={<UsersManagementPage />} />
+                    <Route path="/roles" element={<RolesManagementPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/settings" element={<SettingsPage />} />
 
@@ -538,20 +656,26 @@ function App() {
                       path="/connections/*"
                       element={
                         <ConnectionProvider>
-                          <PaymentsProvider>
-                            <Routes>
-                              <Route
-                                index
-                                element={<Navigate to="list" replace />}
-                              />
-                              <Route path="list" element={<ConnectionsPage />} />
-                              <Route path="map" element={<ConnectionsPage />} />
-                              <Route
-                                path="dashboard"
-                                element={<ConnectionsDashboardPage />}
-                              />
-                            </Routes>
-                          </PaymentsProvider>
+                          <Routes>
+                            <Route
+                              index
+                              element={<Navigate to="list" replace />}
+                            />
+                            <Route
+                              path="list"
+                              element={
+                                <PaymentsProvider>
+                                  <ConnectionsPage />
+                                </PaymentsProvider>
+                              }
+                            />
+                            <Route path="map" element={<ConnectionsMapPage />} />
+                            <Route
+                              path="dashboard"
+                              element={<ConnectionsDashboardPage />}
+                            />
+                            <Route path="*" element={<NotFoundPage />} />
+                          </Routes>
                         </ConnectionProvider>
                       }
                     />
@@ -571,13 +695,14 @@ function App() {
                                 </ReadingsProvider>
                               }
                             />
+                            <Route path="*" element={<NotFoundPage />} />
                           </Routes>
                         </IncidentProvider>
                       }
                     />
 
-                    {/* Fallback */}
-                    <Route path="*" element={<Navigate to="/" replace />} />
+                    {/* Fallback 404 */}
+                    <Route path="*" element={<NotFoundPage />} />
                   </Route>
                 </Route>
 

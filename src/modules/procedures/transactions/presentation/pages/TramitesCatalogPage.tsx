@@ -9,6 +9,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
+import { APP_ROUTES } from '@/shared/domain/constants/AppRoutes';
 import { Search, Droplets } from 'lucide-react';
 import { useTramites } from '../context/TramitesContext';
 import { TramiteCard } from '../components/TramiteCard';
@@ -46,7 +47,7 @@ export const TramitesCatalogPage: React.FC = () => {
   }, [filtered]);
 
   const handleSelect = (tramite: Tramite) => {
-    navigate(`/tramites/${tramite.id}`);
+    navigate(APP_ROUTES.PROCEDURES.DETAIL(tramite.id));
   };
 
   return (

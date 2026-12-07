@@ -2,27 +2,41 @@ import React, { useEffect } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { ConnectionMap } from './ConnectionMap.tsx';
 import { ConnectionSidePanel } from './ConnectionSidePanel';
-import { useConnectionsViewModel } from '../../hooks/useConnectionsViewModel';
+import type { ConnectionAndPropertyResponse } from '../../../domain/models/Connection';
+import type { Coordinate } from '@/shared/utils/geoUtils';
 import './ConnectionMap.css';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData.ts';
 
-interface ConnectionMapFeatureProps {
-  viewModel: ReturnType<typeof useConnectionsViewModel>;
+/**
+ * ISP-compliant contract: receives ONLY the map data and callbacks it actually
+ * uses, completely decoupled from CRUD/list ViewModels.
+ */
+export interface ConnectionMapFeatureProps {
+  connections: ConnectionAndPropertyResponse[];
+  selectedConnection: ConnectionAndPropertyResponse | null;
+  mapCenter: Coordinate | null;
+  mapZoom: number;
+  hasMore: boolean;
+  isLoading: boolean;
+  onSelect: (conn: ConnectionAndPropertyResponse | null) => void;
+  onLoadMore: () => void;
+  onCameraPersist?: (center: Coordinate, zoom: number) => void;
 }
 
 export const ConnectionMapFeature: React.FC<ConnectionMapFeatureProps> = ({
-  viewModel
+  connections,
+  selectedConnection,
+  mapCenter,
+  mapZoom,
+  hasMore,
+  isLoading,
+  onSelect,
+  onLoadMore,
+  onCameraPersist
 }) => {
-  const { state, actions } = viewModel;
-  const { filteredConnections, selectedConnection, mapCenter, mapZoom } = state;
-  const { hasMore, isLoading } = state;
-
-  const { setSelectedConnection, setMapCenter, setMapZoom } = actions;
-  const { loadMore } = actions; // Added loadMore from actions
-
   const fallbackCenter = FALLBACK_CENTER_ANTONIO_ANTE;
   const latestCameraRef = React.useRef<{
-    center: { lat: number; lng: number };
+    center: Coordinate;
     zoom: number;
   }>({
     center: mapCenter || fallbackCenter,
@@ -32,12 +46,14 @@ export const ConnectionMapFeature: React.FC<ConnectionMapFeatureProps> = ({
   // Persist final camera position on unmount
   useEffect(() => {
     return () => {
-      if (latestCameraRef.current) {
-        setMapCenter(latestCameraRef.current.center);
-        setMapZoom(latestCameraRef.current.zoom);
+      if (latestCameraRef.current && onCameraPersist) {
+        onCameraPersist(
+          latestCameraRef.current.center,
+          latestCameraRef.current.zoom
+        );
       }
     };
-  }, [setMapCenter, setMapZoom]);
+  }, [onCameraPersist]);
 
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
@@ -47,24 +63,22 @@ export const ConnectionMapFeature: React.FC<ConnectionMapFeatureProps> = ({
   return (
     <APIProvider apiKey={apiKey} libraries={['marker']}>
       <div className="map-feature-container">
-        {/* Decoupled Professional Side Panel */}
         <ConnectionSidePanel
-          connections={filteredConnections}
+          connections={connections}
           selectedConnection={selectedConnection}
-          onSelect={setSelectedConnection}
+          onSelect={onSelect}
           hasMore={hasMore}
           isLoading={isLoading}
-          onLoadMore={loadMore}
+          onLoadMore={onLoadMore}
           collapsed={isSidebarCollapsed}
-          onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          onToggle={() => setIsSidebarCollapsed((prev) => !prev)}
         />
 
-        {/* Right Map View */}
         <div className="map-view-container">
           <ConnectionMap
-            connections={filteredConnections}
+            connections={connections}
             selectedConnection={selectedConnection}
-            onSelect={setSelectedConnection}
+            onSelect={onSelect}
             center={mapCenter || undefined}
             zoom={mapZoom}
             mapId={mapId}

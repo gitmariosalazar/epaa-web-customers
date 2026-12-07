@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useDashboardKpi } from '@/modules/procedures/solicitudes/presentation/hooks/useDashboardKpi';
 import { useTramites } from '@/modules/procedures/transactions/presentation/context/TramitesContext';
+import { APP_ROUTES } from '@/shared/domain/constants/AppRoutes';
 
 
 
@@ -68,10 +69,10 @@ export const DashboardHome: React.FC = () => {
 
 
   const stats = [
-    { icon: <Droplets size={24} />, label: 'Total Solicitudes', value: kpis?.totalSolicitudes || 0, color: '#3b82f6', bgColor: 'rgba(59,130,246,0.12)', to: '/solicitudes/lista' },
-    { icon: <Clock size={24} />, label: 'En Proceso', value: kpis?.enProceso || 0, color: '#f59e0b', bgColor: 'rgba(245,158,11,0.12)', to: '/solicitudes/en-proceso' },
-    { icon: <CheckCircle size={24} />, label: 'Aprobadas', value: kpis?.completadas || 0, color: '#10b981', bgColor: 'rgba(16,185,129,0.12)', to: '/solicitudes/aprobadas' },
-    { icon: <XCircle size={24} />, label: 'Rechazadas', value: kpis?.rechazadas || 0, color: '#ef4444', bgColor: 'rgba(239,68,68,0.12)', to: '/solicitudes/rechazadas' },
+    { icon: <Droplets size={24} />, label: 'Total Solicitudes', value: kpis?.totalSolicitudes || 0, color: '#3b82f6', bgColor: 'rgba(59,130,246,0.12)', to: APP_ROUTES.REQUESTS.LIST },
+    { icon: <Clock size={24} />, label: 'En Proceso', value: kpis?.enProceso || 0, color: '#f59e0b', bgColor: 'rgba(245,158,11,0.12)', to: APP_ROUTES.REQUESTS.PENDING },
+    { icon: <CheckCircle size={24} />, label: 'Aprobadas', value: kpis?.completadas || 0, color: '#10b981', bgColor: 'rgba(16,185,129,0.12)', to: APP_ROUTES.REQUESTS.APPROVED },
+    { icon: <XCircle size={24} />, label: 'Rechazadas', value: kpis?.rechazadas || 0, color: '#ef4444', bgColor: 'rgba(239,68,68,0.12)', to: APP_ROUTES.REQUESTS.REJECTED },
   ];
 
   const activeTramites = tramites.filter(t => t.activo);
@@ -90,7 +91,7 @@ export const DashboardHome: React.FC = () => {
             </p>
           </div>
         </div>
-        <button className="acometida-welcome__cta" onClick={() => navigate('/tramites')}>
+        <button className="acometida-welcome__cta" onClick={() => navigate(APP_ROUTES.PROCEDURES.ROOT)}>
           <FileText size={18} /> Ver Trámites
         </button>
       </div>
